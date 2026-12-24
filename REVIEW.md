@@ -2,7 +2,7 @@
 
 Frank Dai is the sole listed author. The following was automated technical review. It does not constitute independent human peer review or author approval.
 
-Four selected model reviewers (Astra, Opus, Fable and Carbon) independently challenged 7e94152 and responded to each other's criticisms on 40ba446. All requested revisions. No reviewer approved the final manuscript for submission. The changes following the second round have been checked locally. They have not received a further round of review.
+Four selected model reviewers (Astra, Opus, Fable and Carbon) independently challenged 7e94152 and responded to each other's criticisms on 40ba446. All requested revisions. All four rechecked b0a0a0b and found it suitable for author review as a draft with explicit limitations. The last editorial changes clarify the origin of owner labels and the limits of the ghost predicate. No reviewer provided human approval or confirmed reproducibility from the public upstream.
 
 * The first key projection was insensitive to removing the epoch check. The assembly now fixes the caller ticket in the label, separates host and component commands, carries the output tree through sequence, tracks tokens, counts sends, checks settlement and records past guard obligations. The new negative controls exercise generation, authority, capacity and key freshness. They detect broken proof terms. They do not establish independence of the axioms.
 * A reviewer constructed an execution in which a replaced component returned via sequential composition. The new relation takes both initial and final trees. Explicit later reinstallation still requires another generation change.
