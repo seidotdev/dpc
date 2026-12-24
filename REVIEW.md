@@ -1,0 +1,18 @@
+# Internal review record
+
+Frank Dai is the sole listed author. The following was automated technical review. It does not constitute independent human peer review or author approval.
+
+Four selected model reviewers (Astra, Opus, Fable and Carbon) independently challenged 7e94152 and responded to each other's criticisms on 40ba446. All requested revisions. No reviewer approved the final manuscript for submission. The changes following the second round have been checked locally. They have not received a further round of review.
+
+* The first key projection was insensitive to removing the epoch check. The assembly now fixes the caller ticket in the label, separates host and component commands, carries the output tree through sequence, tracks tokens, counts sends, checks settlement and records past guard obligations. The new negative controls exercise generation, authority, capacity and key freshness. They detect broken proof terms. They do not establish independence of the axioms.
+* A reviewer constructed an execution in which a replaced component returned via sequential composition. The new relation takes both initial and final trees. Explicit later reinstallation still requires another generation change.
+* An old host token can be used while draining after a change. This is intentional under the claim-time contract. Stronger revocation at network transmission or provider acceptance is outside the claim.
+* The vector theorem transfers lower predicates. Compatible reports also require preservation of nonempty posteriors. This development does not reconstruct operation-level receipts from total usage.
+* The schedule flags for a stale return and a hypothetical unsafe offer are model diagnostics. The daemon witness and independent enumeration provide separate evidence. The first unsigned daemon probe was retained. The signed probe checks continuity of installation identity.
+* The main admission result now reports the contested subgroup. The exact closed form is disclosed. Deliberately unused evidence accounts for all false holds of the bound in this grid.
+* The Golem and Temporal experiments now include native stable identities. No server-failure ranking follows from these client restarts. Four integrations observe completed calls without independent provider counters.
+* The first host CLI runs were excluded. Only the new disposable guest CLI results are used. The supplementary product population test creates waiting objects through public APIs. It does not time a complete daemon population.
+
+## Remaining publication checks
+
+The product commit is not available from the public upstream at the time of this review. Release of that commit needs separate approval. Review the exact manuscript, the substantial AI assistance statement, and the scope of the empirical comparisons before publication. The proposed arXiv categories are cs.PL and cs.SE with cs.PL primary. The intended manuscript license is CC BY 4.0. Verify the submitting author's account, eligibility and license choices at submission.

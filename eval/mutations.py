@@ -9,7 +9,8 @@ source=(root/'formal/Assembly.lean').read_text()
 with tempfile.TemporaryDirectory() as folder:
     target=Path(folder)/'Mutation.lean'
     for name,guard,replacement,needle in [
-        ('epoch','t.generation = s.generation ∧ t.revision','True ∧ t.revision','t.generation = s.generation : Prop'),
+        ('epoch','s.up = true ∧ t.generation = s.generation ∧ t.revision','s.up = true ∧ True ∧ t.revision','t.generation = s.generation : Prop'),
+        ('authorization','(allowed : s.write = true)','(allowed : True)','auth'),
         ('capacity','d + load s.ledger ≤ cap','True','space'),
         ('identity','k ∉ s.ledger.map Prod.fst','True','fresh')]:
         assert source.count(guard)==1

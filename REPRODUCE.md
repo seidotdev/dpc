@@ -11,7 +11,7 @@ mkdir -p .tools
 uv venv --python 3.12
 uv pip sync requirements.txt
 . .venv/bin/activate
-for source in formal/*.lean; do lean "$source" || exit 1; done
+bash eval/lean.sh
 python eval/mutations.py
 bash eval/tlc.sh
 python eval/admission.py
@@ -56,6 +56,7 @@ bash eval/store.sh
 python eval/scale.py
 DPC_LARGE=1 python eval/scale.py
 python eval/install.py
+python eval/population.py
 python eval/supplement.py
 python eval/stale.py >results/stale.csv
 python eval/report.py
@@ -69,7 +70,7 @@ Build with `cd paper && tectonic main.tex`. The bibliography is embedded. Keep t
 
 ## Follow-ups
 
-[Protocol 2](PROTOCOL-2.md) and [protocol 3](PROTOCOL-3.md) are post hoc extensions. Preserve the original results in a second checkout. Neither addendum changes the original grid. The common job sequence is a, a, b.
+[Protocol 2](PROTOCOL-2.md), [protocol 3](PROTOCOL-3.md) and [protocol 4](PROTOCOL-4.md) are post hoc extensions. Preserve the original results in a second checkout. No addendum changes the original grid. The common job sequence is a, a, b.
 
 After the adapter setup above, run each client probe in the active Python environment.
 
@@ -85,3 +86,8 @@ The Maka build leaves its test executable path in .tools/maka-bin. Temporal uses
 The public installation driver exports a temporary store, adds a new test built from the existing fixture setup, and rebuilds after changing the store result types. The candidate in eval/candidate.py applies only to an isolated research export. The daemon variant also changes the control caller. A synchronization point waits after a real failure. The other thread approves version two via the CLI and checks the installation identity before releasing the first result. The unsigned setup originally lacked the identity assertion. Its result is retained as a setup control. The current driver checks the expected identity for both configurations. No production branch is patched.
 
 The TLC reports for DPC and Counted omit local source paths. The first release of the evidence retained only summary lines. The updated script keeps the full reports apart from path normalization. The original 16-way schedule matrix has two switch-defined diagnostics. They do not count realized stale writes or realized capacity overruns. See the independent installation and admission studies. Requests in results/requests.csv are synthetic escalation events with a fixed policy. See results/supplement.txt for stratified denominators.
+
+
+The unseeded population driver compiles a new integration target from an export of the pinned revision. It reuses the initial setup from an existing workflow fixture. Its DPC_WAIT line reports the number of distinct rules and distinct waiting objects. DPC_WAKE reports the ready count and the number returned in the first batch. This is a functional exercise, independent of the seeded timing grid. It does not run a sandbox.
+
+The scheduled VM build reported nonfatal debug stripping and linker warnings. Both the original and candidate executable were built and the decision in each CSV row comes from the store call. The VM should be discarded after collecting results. Retain unsigned setup outcomes separately. No security or platform isolation claim is inferred from these tests.

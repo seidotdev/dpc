@@ -1,3 +1,4 @@
 epoch proof rejected  application type mismatch
+authorization proof rejected  application type mismatch
 capacity proof rejected  type mismatch, term
 identity proof rejected  application type mismatch
