@@ -1,0 +1,12 @@
+DPC golem native a
+{"$type":"agent.invoke","idempotencyKey":"11f50d1a-451d-411a-a1dd-c494d0979e25","result":"1","resultFormat":"TypeScript syntax","resultJson":{"graph":{"root":{"kind":"f64","value":{}}},"value":{"kind":"f64","value":1.0}}}
+DPC golem native a
+{"$type":"agent.invoke","idempotencyKey":"759f0e14-8a7e-403e-8df0-5583d4256e18","result":"2","resultFormat":"TypeScript syntax","resultJson":{"graph":{"root":{"kind":"f64","value":{}}},"value":{"kind":"f64","value":2.0}}}
+DPC golem native b
+{"$type":"agent.invoke","idempotencyKey":"362108f0-6e40-4775-975d-e734837eeb9a","result":"3","resultFormat":"TypeScript syntax","resultJson":{"graph":{"root":{"kind":"f64","value":{}}},"value":{"kind":"f64","value":3.0}}}
+{"$type":"agent.invoke","idempotencyKey":"beb4eb14-c2ef-4efb-a736-65932ae7f145","result":"3","resultFormat":"TypeScript syntax","resultJson":{"graph":{"root":{"kind":"f64","value":{}}},"value":{"kind":"f64","value":3.0}}}
+DPC golem guarded a
+{"$type":"agent.invoke","idempotencyKey":"b9659ac8-847d-496e-9483-a9cc69f787f2","result":"1","resultFormat":"TypeScript syntax","resultJson":{"graph":{"root":{"kind":"f64","value":{}}},"value":{"kind":"f64","value":1.0}}}
+DPC golem guarded b
+{"$type":"agent.invoke","idempotencyKey":"d18c507e-8286-44fb-9277-de29f6575c01","result":"2","resultFormat":"TypeScript syntax","resultJson":{"graph":{"root":{"kind":"f64","value":{}}},"value":{"kind":"f64","value":2.0}}}
+{"$type":"agent.invoke","idempotencyKey":"38983c5e-8254-465d-a2ba-a403ccfb86b1","result":"2","resultFormat":"TypeScript syntax","resultJson":{"graph":{"root":{"kind":"f64","value":{}}},"value":{"kind":"f64","value":2.0}}}

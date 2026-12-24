@@ -1,0 +1,4 @@
+TLC2 Version 2026.12.24.010009 (rev: 8650790)
+Model checking completed. No error has been found.
+1429 states generated, 328 distinct states found, 0 states left on queue.
+The depth of the complete state graph search is 11.

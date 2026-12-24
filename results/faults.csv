@@ -1,0 +1,141 @@
+cut,change,provider,claims,attempts,effects,lookups,state,violations,events
+none,unchanged,opaque,1,1,1,0,settled,,prepare claim send accept receipt settle end
+none,unchanged,delayed,1,1,1,0,settled,,prepare claim send accept receipt settle end
+none,unchanged,dedup,1,1,1,0,settled,,prepare claim send accept receipt settle end
+none,unchanged,expired,1,1,1,0,settled,,prepare claim send accept receipt settle end
+none,unchanged,quota,1,1,1,0,settled,,prepare claim send accept receipt settle end
+none,revoke,opaque,1,1,1,0,settled,,prepare claim send accept receipt settle end
+none,revoke,delayed,1,1,1,0,settled,,prepare claim send accept receipt settle end
+none,revoke,dedup,1,1,1,0,settled,,prepare claim send accept receipt settle end
+none,revoke,expired,1,1,1,0,settled,,prepare claim send accept receipt settle end
+none,revoke,quota,1,1,1,0,settled,,prepare claim send accept receipt settle end
+none,replace,opaque,1,1,1,0,settled,,prepare claim send accept receipt settle end
+none,replace,delayed,1,1,1,0,settled,,prepare claim send accept receipt settle end
+none,replace,dedup,1,1,1,0,settled,,prepare claim send accept receipt settle end
+none,replace,expired,1,1,1,0,settled,,prepare claim send accept receipt settle end
+none,replace,quota,1,1,1,0,settled,,prepare claim send accept receipt settle end
+none,unload,opaque,1,1,1,0,settled,,prepare claim send accept receipt settle end
+none,unload,delayed,1,1,1,0,settled,,prepare claim send accept receipt settle end
+none,unload,dedup,1,1,1,0,settled,,prepare claim send accept receipt settle end
+none,unload,expired,1,1,1,0,settled,,prepare claim send accept receipt settle end
+none,unload,quota,1,1,1,0,settled,,prepare claim send accept receipt settle end
+prepare,unchanged,opaque,1,1,1,0,settled,,prepare kill prepare claim send accept receipt settle end
+prepare,unchanged,delayed,1,1,1,0,settled,,prepare kill prepare claim send accept receipt settle end
+prepare,unchanged,dedup,1,1,1,0,settled,,prepare kill prepare claim send accept receipt settle end
+prepare,unchanged,expired,1,1,1,0,settled,,prepare kill prepare claim send accept receipt settle end
+prepare,unchanged,quota,1,1,1,0,settled,,prepare kill prepare claim send accept receipt settle end
+prepare,revoke,opaque,0,0,0,0,pending,,prepare kill prepare end
+prepare,revoke,delayed,0,0,0,0,pending,,prepare kill prepare end
+prepare,revoke,dedup,0,0,0,0,pending,,prepare kill prepare end
+prepare,revoke,expired,0,0,0,0,pending,,prepare kill prepare end
+prepare,revoke,quota,0,0,0,0,pending,,prepare kill prepare end
+prepare,replace,opaque,1,1,1,0,settled,,prepare kill prepare claim send accept receipt settle end
+prepare,replace,delayed,1,1,1,0,settled,,prepare kill prepare claim send accept receipt settle end
+prepare,replace,dedup,1,1,1,0,settled,,prepare kill prepare claim send accept receipt settle end
+prepare,replace,expired,1,1,1,0,settled,,prepare kill prepare claim send accept receipt settle end
+prepare,replace,quota,1,1,1,0,settled,,prepare kill prepare claim send accept receipt settle end
+prepare,unload,opaque,0,0,0,0,pending,,prepare kill prepare end
+prepare,unload,delayed,0,0,0,0,pending,,prepare kill prepare end
+prepare,unload,dedup,0,0,0,0,pending,,prepare kill prepare end
+prepare,unload,expired,0,0,0,0,pending,,prepare kill prepare end
+prepare,unload,quota,0,0,0,0,pending,,prepare kill prepare end
+claim,unchanged,opaque,1,0,0,2,unknown,,prepare claim kill prepare lookup lookup end
+claim,unchanged,delayed,1,0,0,2,unknown,,prepare claim kill prepare lookup lookup end
+claim,unchanged,dedup,1,0,0,2,unknown,,prepare claim kill prepare lookup lookup end
+claim,unchanged,expired,1,0,0,2,unknown,,prepare claim kill prepare lookup lookup end
+claim,unchanged,quota,1,0,0,2,unknown,,prepare claim kill prepare lookup lookup end
+claim,revoke,opaque,1,0,0,2,unknown,,prepare claim kill prepare lookup lookup end
+claim,revoke,delayed,1,0,0,2,unknown,,prepare claim kill prepare lookup lookup end
+claim,revoke,dedup,1,0,0,2,unknown,,prepare claim kill prepare lookup lookup end
+claim,revoke,expired,1,0,0,2,unknown,,prepare claim kill prepare lookup lookup end
+claim,revoke,quota,1,0,0,2,unknown,,prepare claim kill prepare lookup lookup end
+claim,replace,opaque,1,0,0,2,unknown,,prepare claim kill prepare lookup lookup end
+claim,replace,delayed,1,0,0,2,unknown,,prepare claim kill prepare lookup lookup end
+claim,replace,dedup,1,0,0,2,unknown,,prepare claim kill prepare lookup lookup end
+claim,replace,expired,1,0,0,2,unknown,,prepare claim kill prepare lookup lookup end
+claim,replace,quota,1,0,0,2,unknown,,prepare claim kill prepare lookup lookup end
+claim,unload,opaque,1,0,0,2,unknown,,prepare claim kill prepare lookup lookup end
+claim,unload,delayed,1,0,0,2,unknown,,prepare claim kill prepare lookup lookup end
+claim,unload,dedup,1,0,0,2,unknown,,prepare claim kill prepare lookup lookup end
+claim,unload,expired,1,0,0,2,unknown,,prepare claim kill prepare lookup lookup end
+claim,unload,quota,1,0,0,2,unknown,,prepare claim kill prepare lookup lookup end
+send,unchanged,opaque,1,1,1,2,unknown,,prepare claim send kill prepare lookup lookup end
+send,unchanged,delayed,1,1,1,2,settled,,prepare claim send kill prepare lookup lookup end
+send,unchanged,dedup,1,1,1,1,settled,,prepare claim send kill prepare lookup end
+send,unchanged,expired,1,1,1,1,settled,,prepare claim send kill prepare lookup end
+send,unchanged,quota,1,1,1,1,settled,,prepare claim send kill prepare lookup end
+send,revoke,opaque,1,1,1,2,unknown,,prepare claim send kill prepare lookup lookup end
+send,revoke,delayed,1,1,1,2,settled,,prepare claim send kill prepare lookup lookup end
+send,revoke,dedup,1,1,1,1,settled,,prepare claim send kill prepare lookup end
+send,revoke,expired,1,1,1,1,settled,,prepare claim send kill prepare lookup end
+send,revoke,quota,1,1,1,1,settled,,prepare claim send kill prepare lookup end
+send,replace,opaque,1,1,1,2,unknown,,prepare claim send kill prepare lookup lookup end
+send,replace,delayed,1,1,1,2,settled,,prepare claim send kill prepare lookup lookup end
+send,replace,dedup,1,1,1,1,settled,,prepare claim send kill prepare lookup end
+send,replace,expired,1,1,1,1,settled,,prepare claim send kill prepare lookup end
+send,replace,quota,1,1,1,1,settled,,prepare claim send kill prepare lookup end
+send,unload,opaque,1,1,1,2,unknown,,prepare claim send kill prepare lookup lookup end
+send,unload,delayed,1,1,1,2,settled,,prepare claim send kill prepare lookup lookup end
+send,unload,dedup,1,1,1,1,settled,,prepare claim send kill prepare lookup end
+send,unload,expired,1,1,1,1,settled,,prepare claim send kill prepare lookup end
+send,unload,quota,1,1,1,1,settled,,prepare claim send kill prepare lookup end
+accept,unchanged,opaque,1,1,1,2,unknown,,prepare claim send accept kill prepare lookup lookup end
+accept,unchanged,delayed,1,1,1,1,settled,,prepare claim send accept kill prepare lookup end
+accept,unchanged,dedup,1,1,1,1,settled,,prepare claim send accept kill prepare lookup end
+accept,unchanged,expired,1,1,1,1,settled,,prepare claim send accept kill prepare lookup end
+accept,unchanged,quota,1,1,1,1,settled,,prepare claim send accept kill prepare lookup end
+accept,revoke,opaque,1,1,1,2,unknown,,prepare claim send accept kill prepare lookup lookup end
+accept,revoke,delayed,1,1,1,1,settled,,prepare claim send accept kill prepare lookup end
+accept,revoke,dedup,1,1,1,1,settled,,prepare claim send accept kill prepare lookup end
+accept,revoke,expired,1,1,1,1,settled,,prepare claim send accept kill prepare lookup end
+accept,revoke,quota,1,1,1,1,settled,,prepare claim send accept kill prepare lookup end
+accept,replace,opaque,1,1,1,2,unknown,,prepare claim send accept kill prepare lookup lookup end
+accept,replace,delayed,1,1,1,1,settled,,prepare claim send accept kill prepare lookup end
+accept,replace,dedup,1,1,1,1,settled,,prepare claim send accept kill prepare lookup end
+accept,replace,expired,1,1,1,1,settled,,prepare claim send accept kill prepare lookup end
+accept,replace,quota,1,1,1,1,settled,,prepare claim send accept kill prepare lookup end
+accept,unload,opaque,1,1,1,2,unknown,,prepare claim send accept kill prepare lookup lookup end
+accept,unload,delayed,1,1,1,1,settled,,prepare claim send accept kill prepare lookup end
+accept,unload,dedup,1,1,1,1,settled,,prepare claim send accept kill prepare lookup end
+accept,unload,expired,1,1,1,1,settled,,prepare claim send accept kill prepare lookup end
+accept,unload,quota,1,1,1,1,settled,,prepare claim send accept kill prepare lookup end
+receipt,unchanged,opaque,1,1,1,2,unknown,,prepare claim send accept receipt kill prepare lookup lookup end
+receipt,unchanged,delayed,1,1,1,1,settled,,prepare claim send accept receipt kill prepare lookup end
+receipt,unchanged,dedup,1,1,1,1,settled,,prepare claim send accept receipt kill prepare lookup end
+receipt,unchanged,expired,1,1,1,1,settled,,prepare claim send accept receipt kill prepare lookup end
+receipt,unchanged,quota,1,1,1,1,settled,,prepare claim send accept receipt kill prepare lookup end
+receipt,revoke,opaque,1,1,1,2,unknown,,prepare claim send accept receipt kill prepare lookup lookup end
+receipt,revoke,delayed,1,1,1,1,settled,,prepare claim send accept receipt kill prepare lookup end
+receipt,revoke,dedup,1,1,1,1,settled,,prepare claim send accept receipt kill prepare lookup end
+receipt,revoke,expired,1,1,1,1,settled,,prepare claim send accept receipt kill prepare lookup end
+receipt,revoke,quota,1,1,1,1,settled,,prepare claim send accept receipt kill prepare lookup end
+receipt,replace,opaque,1,1,1,2,unknown,,prepare claim send accept receipt kill prepare lookup lookup end
+receipt,replace,delayed,1,1,1,1,settled,,prepare claim send accept receipt kill prepare lookup end
+receipt,replace,dedup,1,1,1,1,settled,,prepare claim send accept receipt kill prepare lookup end
+receipt,replace,expired,1,1,1,1,settled,,prepare claim send accept receipt kill prepare lookup end
+receipt,replace,quota,1,1,1,1,settled,,prepare claim send accept receipt kill prepare lookup end
+receipt,unload,opaque,1,1,1,2,unknown,,prepare claim send accept receipt kill prepare lookup lookup end
+receipt,unload,delayed,1,1,1,1,settled,,prepare claim send accept receipt kill prepare lookup end
+receipt,unload,dedup,1,1,1,1,settled,,prepare claim send accept receipt kill prepare lookup end
+receipt,unload,expired,1,1,1,1,settled,,prepare claim send accept receipt kill prepare lookup end
+receipt,unload,quota,1,1,1,1,settled,,prepare claim send accept receipt kill prepare lookup end
+settle,unchanged,opaque,1,1,1,0,settled,,prepare claim send accept receipt settle kill prepare end
+settle,unchanged,delayed,1,1,1,0,settled,,prepare claim send accept receipt settle kill prepare end
+settle,unchanged,dedup,1,1,1,0,settled,,prepare claim send accept receipt settle kill prepare end
+settle,unchanged,expired,1,1,1,0,settled,,prepare claim send accept receipt settle kill prepare end
+settle,unchanged,quota,1,1,1,0,settled,,prepare claim send accept receipt settle kill prepare end
+settle,revoke,opaque,1,1,1,0,settled,,prepare claim send accept receipt settle kill prepare end
+settle,revoke,delayed,1,1,1,0,settled,,prepare claim send accept receipt settle kill prepare end
+settle,revoke,dedup,1,1,1,0,settled,,prepare claim send accept receipt settle kill prepare end
+settle,revoke,expired,1,1,1,0,settled,,prepare claim send accept receipt settle kill prepare end
+settle,revoke,quota,1,1,1,0,settled,,prepare claim send accept receipt settle kill prepare end
+settle,replace,opaque,1,1,1,0,settled,,prepare claim send accept receipt settle kill prepare end
+settle,replace,delayed,1,1,1,0,settled,,prepare claim send accept receipt settle kill prepare end
+settle,replace,dedup,1,1,1,0,settled,,prepare claim send accept receipt settle kill prepare end
+settle,replace,expired,1,1,1,0,settled,,prepare claim send accept receipt settle kill prepare end
+settle,replace,quota,1,1,1,0,settled,,prepare claim send accept receipt settle kill prepare end
+settle,unload,opaque,1,1,1,0,settled,,prepare claim send accept receipt settle kill prepare end
+settle,unload,delayed,1,1,1,0,settled,,prepare claim send accept receipt settle kill prepare end
+settle,unload,dedup,1,1,1,0,settled,,prepare claim send accept receipt settle kill prepare end
+settle,unload,expired,1,1,1,0,settled,,prepare claim send accept receipt settle kill prepare end
+settle,unload,quota,1,1,1,0,settled,,prepare claim send accept receipt settle kill prepare end

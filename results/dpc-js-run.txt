@@ -1,0 +1,4 @@
+{"system":"cordis","policy":"native","delivered":["a","a","b"]}
+{"system":"chord","policy":"native","delivered":["a","a","b"]}
+{"system":"cordis","policy":"guarded","delivered":["a","b"]}
+{"system":"chord","policy":"guarded","delivered":["a","b"]}

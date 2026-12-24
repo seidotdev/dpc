@@ -1,0 +1,8 @@
+running 6 tests
+test agui::a_command_sent_again_is_done_once_also_when_the_daemon_was_killed_in_between ... ok
+test agui::a_standard_client_talks_with_a_bot_and_nothing_is_sent_twice ... ok
+test agui::a_version_of_the_protocol_takes_over_and_is_taken_out_while_all_work_goes_on ... ok
+test agui::one_run_watches_many_things_and_the_end_of_one_is_not_the_end_of_all ... ok
+test agui::what_is_not_a_run_is_refused_before_one_starts ... ok
+test agui::whoever_looks_sees_every_message_once_and_goes_on_where_it_was ... ok
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 193 filtered out; finished in 65.12s

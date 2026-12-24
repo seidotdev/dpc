@@ -1,0 +1,53 @@
+running 5 tests
+test sandbox::plugged::a_ci_failure_becomes_one_piece_of_work_that_goes_on_after_everything_was_down ... ok
+test sandbox::plugged::a_plugin_ends_when_nobody_waits_any_more_and_is_never_asked_twice ... error: this plugin was stopped or changed
+{
+  "by": "slow",
+  "wait": {
+    "refused": {
+      "id": 1,
+      "why": "this plugin was stopped or changed"
+    }
+  }
+}
+error: the Sei daemon is unreachable: the daemon closed the connection
+ok
+test sandbox::plugged::a_plugin_reaches_its_own_files_and_those_it_was_given_and_nothing_else ... ok
+test sandbox::plugged::a_project_gets_a_capability_from_the_plugin_you_chose_and_from_no_other ... ok
+test sandbox::plugged::an_agent_uses_what_the_user_chose_and_its_plugin_ends_with_it ... {
+  "session": {
+    "session_id": "agt_01MAK62KZYYW4YR6A3DPXAAN88",
+    "physical_session_id": "psn_01MAK62KZY7641AW78V127HW3F",
+    "coordinator_id": "agt_01MAK62JHVEQZNAH39JVCEM8ZD",
+    "workspace_id": "wks_01MAK62KZT8ZJA5JFS212HTZK3",
+    "fresh": true,
+    "status": "running",
+    "prompt_event_id": "evt_01MAK62KZY4Z77XT31MEZT0FVP"
+  },
+  "workspace_id": "wks_01MAK62KZT8ZJA5JFS212HTZK3",
+  "harness": "codex",
+  "outcome": {
+    "end": {
+      "status": "cancelled"
+    },
+    "thread_id": "t5",
+    "turn_id": "u1",
+    "model": "gpt-fake",
+    "message": "",
+    "changed_files": [],
+    "workspace_changes": [],
+    "observed_tools": [],
+    "usage": {
+      "input_tokens": null,
+      "cached_tokens": null,
+      "output_tokens": null,
+      "cost_microusd": null,
+      "context_tokens": null,
+      "context_window": null,
+      "model_ms": 0
+    }
+  }
+}
+error: the turn was cancelled
+ok
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 194 filtered out; finished in 47.15s

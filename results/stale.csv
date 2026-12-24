@@ -1,0 +1,13 @@
+epoch,guard,return,accepted,revision
+1,false,next,true,2
+1,false,failed,true,2
+1,false,refused,true,2
+1,true,next,true,2
+1,true,failed,true,2
+1,true,refused,true,2
+2,false,next,false,1
+2,false,failed,true,2
+2,false,refused,true,2
+2,true,next,false,1
+2,true,failed,false,1
+2,true,refused,false,1

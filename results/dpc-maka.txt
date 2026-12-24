@@ -1,0 +1,20 @@
+test runtime::tests::actual_export_batch_is_atomic_and_rejected_values_return_to_creator ... ok
+test runtime::tests::actual_remote_attachment_distinguishes_local_identity_and_fences_reconnect_and_old_handles ... ok
+test runtime::tests::alias_changes_keep_activations_but_effective_configuration_changes_retire_dependents ... ok
+test runtime::tests::authority_tokens_cannot_cross_runtime_domains ... ok
+test runtime::tests::consumer_retirement_closes_queued_admission_but_keeps_accepted_native_work ... ok
+test runtime::tests::dpc_admission_history ... DPC maka false a 42
+DPC maka false a 42
+DPC maka false b 42
+DPC maka true a 42
+DPC maka true b 42
+test runtime::tests::dynamic_import_rebinds_without_retiring_consumer_and_preserves_provider_cleanup_and_cycle_checks ... ok
+test runtime::tests::failed_cleanup_fences_replacement_until_executor_confirms_recovery ... ok
+test runtime::tests::initialization_can_invoke_live_dependencies_without_publishing_partial_exports ... ok
+test runtime::tests::optional_remote_metadata_is_empty_and_actual_mismatch_does_not_become_ready ... ok
+test runtime::tests::own_export_waits_for_publication_and_retains_original_call_lifetime ... ok
+test runtime::tests::replacement_waits_for_resource_close_and_call_settlement_and_never_retargets_old_handles ... ok
+test runtime::tests::resource_failure_delivers_the_full_stop_set_to_adapter ... ok
+test runtime::tests::structural_routing_does_not_turn_a_child_dependency_into_whole_product_retirement ... ok
+test runtime::tests::ui_root_switch_and_ui_only_upgrade_preserve_host_work_but_host_upgrade_retires_it ... ok
+test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 31 filtered out; finished in 0.01s

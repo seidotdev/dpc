@@ -1,0 +1,7 @@
+running 5 tests
+test late_prerequisite_blocks_delivery ... ok
+test one_that_died_before_the_intent_or_after_the_receipt_leaves_nothing_open ... ok
+test one_that_dies ... ok
+test reconcile_on_restart_after_send_or_revocation ... ok
+test what_does_not_stop_in_time_is_reported_and_stays_open ... ok
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.51s

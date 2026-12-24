@@ -1,0 +1,57 @@
+# Reproduce the DPC experiments
+
+Run from the repository root. Read [protocol 1](PROTOCOL.md) first. It was frozen at bc2f76839e55537b3dcb8829d82cda7e8f2cb18c. Run in a fresh checkout. Output files in results/ are overwritten. Use only an isolated local machine with no production credentials. Record the toolchain, hardware and outcomes of missing or failed trials. There is no paid API requirement.
+
+The evaluation machine ran macOS on an Apple M6 (arm64, Darwin 27.2.0), Python 3.12.15, Node 26.15.1, stable Rust 1.100.1 and Java 25. Testing overlapped with builds. The timings describe this run only. Install Lean 4.19.0, TLC from TLA+ tools v1.8.0, Tectonic 0.17.0, uv, rustup stable, Node and npm. Use a release build of Golem 1.6.6 with the local server. Set GOLEM and TLA_JAR to absolute paths.
+
+## Independent layers
+
+```sh
+mkdir -p .tools
+uv venv --python 3.12
+uv pip sync requirements.txt
+. .venv/bin/activate
+lean formal/Core.lean
+bash eval/tlc.sh
+python eval/admission.py
+python eval/orders.py
+python eval/faults.py
+python eval/parked.py >results/parked.csv
+(cd eval/lifetime && "$(rustup which cargo)" run --locked --release) >results/lifetime.csv
+```
+
+Admission enumerates occupancy vectors and uses Z3 to look for a violating integer assignment. The schedule explorer considers ten labeled attempts, including disabled steps. Each X loses volatile state. U and V during downtime are processed before recovery retries. The supplementary random order distribution is not uniform. The quota probe is a separate witness at the end of each trace. An unavailable lookup is a progress loss, not an authority violation. The traces are abstractions. They are not OS thread interleavings.
+
+The fault harness uses a temporary SQLite file and a worker subprocess. The provider holds a separate in-memory database. The child receives only protocol messages. These are not adversarial sandbox tests. A cut at send follows provider ingress, before reply. A cut at acceptance follows a positive response, before local settlement. No-crash rows duplicate control conditions. The expired provider is modeled after expiry. The one-key trial cannot discriminate every provider contract. The capacity experiment is separate.
+
+## External boundaries
+
+```sh
+(cd eval && npm ci --ignore-scripts)
+node eval/adapters.mjs
+python eval/adapters.py
+bash eval/maka.sh
+bash eval/golem.sh
+```
+
+Temporal uses the SDK local test server download. The Chord adapter uses a local facet, Cordis a plugin activation, LangGraph a graph invocation and Temporal a workflow per application attempt. Set MAKA_DIR to an existing Apache Maka clone containing 7cb0109c31f239467d8ae95df59bfb1caa13b0e9. The driver adds a workload to a disposable archive of the native runtime tests. Golem creates a fresh TS counter application in a temporary home and runs a temporary server on loopback with the default ports free. The host keeps the application job key. Check the counter and delivered keys separately. Test keys are synthetic. Original stdout is excerpted without private paths and setup noise in results/dpc-*.txt. These small probes address admission portability only. They are not an engine ranking.
+
+## Production baseline
+
+An exact checkout of [Sei](https://github.com/seidotdev/sei) containing 7314dae4fc372d83b89ed602bf4c0d2d34f362a7 is required. The upstream publication of this revision has not been confirmed. Do not substitute the tip of main. The macOS CLI tests require a working sandbox. Allocate a fresh build directory even when another developer is using the same repository.
+
+```sh
+git -C ../sei worktree add --detach "$PWD/.tools/sei-fixed" 7314dae4fc372d83b89ed602bf4c0d2d34f362a7
+export SEI_DIR="$PWD/.tools/sei-fixed"
+bash eval/sei.sh
+bash eval/store.sh
+python eval/scale.py
+python eval/stale.py >results/stale.csv
+python eval/report.py
+```
+
+The isolated run used the official cargo from rustup. The script rejects test binaries outside the fresh target. The results/isolated text excerpts omit local build paths. Two earlier invocations are excluded because a shared checkout changed or the configured tool reused a shared build cache. The archive driver appends measurement functions only to a private source export. It calls the actual transaction functions with database fixtures, bypassing RPC, the scheduler loop, and the execution of ready work. It prepares 50 rows per rule. An event test injects the signal even when no wait matches. The idle window has no polling. The driver measures elapsed transaction time and counts all ready rows, even though the returned batch has at most eight. WAL size changes can be zero despite writes. Three samples per cell cannot estimate tail behavior. Nearest-rank p95 and p99 are maxima here. The stale probe updates the generation directly inside a rolled-back transaction. Its guard is an experimental precondition. It does not patch the product.
+
+## Manuscript
+
+Build with `cd paper && tectonic main.tex`. The bibliography is embedded. Keep the author, submission license and release gates under human review. The bounded models do not prove conformance of the Rust code. See the manuscript for scope and negative results.
