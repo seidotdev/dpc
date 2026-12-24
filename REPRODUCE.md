@@ -39,7 +39,7 @@ Temporal uses the SDK local test server download. The Chord adapter uses a local
 
 ## Production baseline
 
-The [Sei baseline](https://github.com/seidotdev/sei/commit/7314dae4fc372d83b89ed602bf4c0d2d34f362a7) is public on [research/dpc-7314dae](https://github.com/seidotdev/sei/tree/research/dpc-7314dae). The studies use the exact commit below. The branch is a discovery aid. The commit ID determines the input.
+The [Sei baseline](https://github.com/seidotdev/sei/commit/7314dae4fc372d83b89ed602bf4c0d2d34f362a7) is a public commit on the main branch of [seidotdev/sei](https://github.com/seidotdev/sei). The studies use exactly this commit, and its ID determines the input.
 
 From the DPC root, use a fresh directory for the baseline. This works without GitHub credentials or a pre-existing Sei checkout. The command verifies the fetched commit and checks out a detached worktree without changing any existing branch.
 
@@ -50,7 +50,7 @@ pin=7314dae4fc372d83b89ed602bf4c0d2d34f362a7
 SEI_DIR=$(mktemp -d "$PWD/.tools/sei.XXXXXX")
 export SEI_DIR
 git -C "$SEI_DIR" init -q
-git -C "$SEI_DIR" fetch --depth=1 --no-tags https://github.com/seidotdev/sei.git refs/heads/research/dpc-7314dae
+git -C "$SEI_DIR" fetch --depth=1 --no-tags https://github.com/seidotdev/sei.git "$pin"
 test "$(git -C "$SEI_DIR" rev-parse FETCH_HEAD)" = "$pin"
 git -C "$SEI_DIR" checkout -q --detach "$pin"
 test -z "$(git -C "$SEI_DIR" status --porcelain)"
