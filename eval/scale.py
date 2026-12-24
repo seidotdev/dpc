@@ -82,11 +82,12 @@ def bench(n,kind,pct):
                 assert p.wait() == 0
 
 if __name__=='__main__':
-    with (ROOT/'results/scale.csv').open('w',newline='') as f:
+    large = os.environ.get('DPC_LARGE') == '1'
+    with (ROOT/'results'/('large.csv' if large else 'scale.csv')).open('w',newline='') as f:
         w=csv.writer(f,lineterminator='\n')
         w.writerow(['rep','n','kind','pct','ready','rss_bytes','idle_cpu_s','idle_wal_growth','wake_wal_growth','poll_ns'])
         for rep in range(3):
-            for n in (100,1000,10000):
+            for n in ((100000,) if large else (100,1000,10000)):
                 for kind in ('timer','event','task','receipt'):
                     for pct in (0,1,10,100):
                         w.writerow([rep,*bench(n,kind,pct)])

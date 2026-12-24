@@ -1,0 +1,10 @@
+policy,attempt,job,reply_seen_by_observer,claims,counter
+fresh,0,a,1,0,1
+fresh,1,a,2,0,2
+fresh,2,b,3,0,3
+host,0,a,1,1,1
+host,1,a,held,1,1
+host,2,b,2,2,2
+stable,0,a,1,0,1
+stable,1,a,1,0,1
+stable,2,b,2,0,2

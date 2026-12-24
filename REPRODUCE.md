@@ -11,7 +11,8 @@ mkdir -p .tools
 uv venv --python 3.12
 uv pip sync requirements.txt
 . .venv/bin/activate
-lean formal/Core.lean
+for source in formal/*.lean; do lean "$source" || exit 1; done
+python eval/mutations.py
 bash eval/tlc.sh
 python eval/admission.py
 python eval/orders.py
@@ -38,20 +39,49 @@ Temporal uses the SDK local test server download. The Chord adapter uses a local
 
 ## Production baseline
 
-An exact checkout of [Sei](https://github.com/seidotdev/sei) containing 7314dae4fc372d83b89ed602bf4c0d2d34f362a7 is required. The upstream publication of this revision has not been confirmed. Do not substitute the tip of main. The macOS CLI tests require a working sandbox. Allocate a fresh build directory even when another developer is using the same repository.
+An exact checkout of [Sei](https://github.com/seidotdev/sei) containing 7314dae4fc372d83b89ed602bf4c0d2d34f362a7 is required. The upstream publication of this revision has not been confirmed. Do not substitute the tip of main. Run the following CLI and daemon probes only inside a disposable macOS guest with no personal credentials or shared folders. The VM check is a guardrail and cannot verify that a guest is disposable. Transfer the pinned source and drivers to the guest without credentials. Keep ample free space for two Rust builds.
 
 ```sh
 git -C ../sei worktree add --detach "$PWD/.tools/sei-fixed" 7314dae4fc372d83b89ed602bf4c0d2d34f362a7
 export SEI_DIR="$PWD/.tools/sei-fixed"
-bash eval/sei.sh
+DPC_DISPOSABLE_VM=1 bash eval/sei.sh
+DPC_DISPOSABLE_VM=1 python3 eval/daemon.py
+DPC_DISPOSABLE_VM=1 DPC_UNSIGNED=1 python3 eval/daemon.py
+```
+
+The separate storage probes use no plugin executables. Use the same SEI_DIR and run in the research checkout with the virtual environment active.
+
+```sh
 bash eval/store.sh
 python eval/scale.py
+DPC_LARGE=1 python eval/scale.py
+python eval/install.py
+python eval/supplement.py
 python eval/stale.py >results/stale.csv
 python eval/report.py
 ```
 
-The isolated run used the official cargo from rustup. The script rejects test binaries outside the fresh target. The results/isolated text excerpts omit local build paths. Two earlier invocations are excluded because a shared checkout changed or the configured tool reused a shared build cache. The archive driver appends measurement functions only to a private source export. It calls the actual transaction functions with database fixtures, bypassing RPC, the scheduler loop, and the execution of ready work. It prepares 50 rows per rule. An event test injects the signal even when no wait matches. The idle window has no polling. The driver measures elapsed transaction time and counts all ready rows, even though the returned batch has at most eight. WAL size changes can be zero despite writes. Three samples per cell cannot estimate tail behavior. Nearest-rank p95 and p99 are maxima here. The stale probe updates the generation directly inside a rolled-back transaction. Its guard is an experimental precondition. It does not patch the product.
+The replacement baseline used an arm64 macOS 26.5.2 guest, a detached checkout and the official cargo from rustup. The script rejects test binaries outside the fresh target. The results/isolated text excerpts omit local build paths. All earlier host invocations are excluded. A detached checkout and a fresh build cache alone are insufficient isolation for plugin execution. The archive driver appends measurement functions only to a private source export. It calls the actual transaction functions with database fixtures, bypassing RPC, the scheduler loop, and the execution of ready work. It prepares 50 rows per rule. An event test injects the signal even when no wait matches. The idle window has no polling. The driver measures elapsed transaction time and counts all ready rows, even though the returned batch has at most eight. WAL size changes can be zero despite writes. Three samples per cell cannot estimate tail behavior. Nearest-rank p95 and p99 are maxima here. The stale probe updates the generation directly inside a rolled-back transaction. Its guard is an experimental precondition. It does not patch the product.
 
 ## Manuscript
 
 Build with `cd paper && tectonic main.tex`. The bibliography is embedded. Keep the author, submission license and release gates under human review. The bounded models do not prove conformance of the Rust code. See the manuscript for scope and negative results.
+
+## Follow-ups
+
+[Protocol 2](PROTOCOL-2.md) and [protocol 3](PROTOCOL-3.md) are post hoc extensions. Preserve the original results in a second checkout. Neither addendum changes the original grid. The common job sequence is a, a, b.
+
+After the adapter setup above, run each client probe in the active Python environment.
+
+```sh
+for system in cordis chord langgraph temporal maka; do
+  python eval/replay.py "$system" || exit 1
+done
+DPC_REPLAY=1 bash eval/golem.sh
+```
+
+The Maka build leaves its test executable path in .tools/maka-bin. Temporal uses its own temporary local server. Golem uses the generated counter template. Each replay requires a fresh actor namespace. The recorded Golem replay restarted the local server on the earlier deployment and used fresh actor names. A first attempt aborted on multi-line CLI output before scoring and was discarded. The decoder now selects a single invocation record. The first response is visible to the observing parent only. No receipt is copied to another client. No engine crash is injected. The claims field counts SQLite host claims only. An empty counter field means no independent actor counter.
+
+The public installation driver exports a temporary store, adds a new test built from the existing fixture setup, and rebuilds after changing the store result types. The candidate in eval/candidate.py applies only to an isolated research export. The daemon variant also changes the control caller. A synchronization point waits after a real failure. The other thread approves version two via the CLI and checks the installation identity before releasing the first result. The unsigned setup originally lacked the identity assertion. Its result is retained as a setup control. The current driver checks the expected identity for both configurations. No production branch is patched.
+
+The TLC reports for DPC and Counted omit local source paths. The first release of the evidence retained only summary lines. The updated script keeps the full reports apart from path normalization. The original 16-way schedule matrix has two switch-defined diagnostics. They do not count realized stale writes or realized capacity overruns. See the independent installation and admission studies. Requests in results/requests.csv are synthetic escalation events with a fixed policy. See results/supplement.txt for stratified denominators.

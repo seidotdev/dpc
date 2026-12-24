@@ -1,6 +1,12 @@
+'Assembly.composition' depends on axioms: [propext, Quot.sound]
+'Assembly.stale_answer' does not depend on any axioms
+'Assembly.current_claim' does not depend on any axioms
 'DPC.safety' depends on axioms: [propext, Quot.sound]
 'DPC.compose_safe' depends on axioms: [propext, Quot.sound]
 'DPC.information_limit' does not depend on any axioms
 'DPC.progress' does not depend on any axioms
 'DPC.continuity' depends on axioms: [propext, Classical.choice, Quot.sound]
 'DPC.restore' depends on axioms: [propext, Quot.sound]
+'Envelope.exact' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Envelope.parallel' does not depend on any axioms
+'Envelope.all_filters' does not depend on any axioms

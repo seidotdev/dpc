@@ -11,12 +11,14 @@ cat >> platform/plugin-core/src/runtime/tests.rs <<'RS'
 
 #[test]
 fn dpc_admission_history() {
+    let probe = std::env::var("DPC_JOB").ok();
     for guarded in [false,true] {
+        if probe.is_some() && guarded { break }
         let f = Fixture::new();
         let mut rt = Runtime::new(f.plan());
         let owner = f.activate(&mut rt, "p", published(42usize));
         let mut receipts = std::collections::BTreeSet::new();
-        for key in ["a","a","b"] {
+        for key in probe.as_deref().map_or_else(|| vec!["a","a","b"], |k| vec![k]) {
             if guarded && !receipts.insert(key) {continue}
             let cap = rt.own_export(&owner, "action").unwrap();
             let work = rt.admit(&cap).unwrap();
@@ -29,3 +31,4 @@ RS
 export CARGO_PROFILE_TEST_DEBUG=0 CARGO_INCREMENTAL=0
 cargo_bin=$(rustup which cargo)
 "$cargo_bin" test --locked -p maka-plugin-core --lib runtime::tests:: -- --nocapture --test-threads=1
+find "$dir/target/debug" -type f -name 'maka_plugin_core-*' -perm -100 | head -1 > "$root/.tools/maka-bin"

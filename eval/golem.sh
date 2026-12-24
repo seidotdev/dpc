@@ -19,6 +19,10 @@ for i in {1..60}; do
 done
 test -f "$dir/ports"
 "$golem" deploy -L -Y
+if [[ -n "${DPC_REPLAY:-}" ]]; then
+    "$root/.venv/bin/python" "$root/eval/replay.py" golem "$golem"
+    exit
+fi
 for policy in native guarded; do
     actor="CounterAgent(\"$policy\")"
     for key in a a b; do

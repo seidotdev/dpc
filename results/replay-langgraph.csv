@@ -1,0 +1,7 @@
+policy,attempt,job,reply_seen_by_observer,claims,counter
+fresh,0,a,returned,0,
+fresh,1,a,returned,0,
+fresh,2,b,returned,0,
+host,0,a,returned,1,
+host,1,a,held,1,
+host,2,b,returned,2,

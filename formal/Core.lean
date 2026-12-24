@@ -96,15 +96,15 @@ theorem compose_safe (p : X → S) (a : Sim p P) (b : Sim p Q)
 
 -- W ranges over joint future peak occupancies before adding a demand.
 def SoundBound (W : Nat → Prop) (b : Nat) := ∀ w, W w → w ≤ b
-def Safe (W : Nat → Prop) (d k : Nat) := ∀ w, W w → w + d ≤ k
+def Safe (W : Nat → Prop) (d k : Nat) := (∃ w, W w) ∧ ∀ w, W w → w + d ≤ k
 
-theorem admit {W : Nat → Prop} {b d k} (h : SoundBound W b) (ok : b+d ≤ k) :
+theorem admit {W : Nat → Prop} {b d k} (existsWorld : ∃ w, W w) (h : SoundBound W b) (ok : b+d ≤ k) :
     Safe W d k :=
-  fun w hw => Nat.le_trans (Nat.add_le_add_right (h w hw) d) ok
+  ⟨existsWorld, fun w hw => Nat.le_trans (Nat.add_le_add_right (h w hw) d) ok⟩
 
 theorem exact_if_attained {W : Nat → Prop} {b d k}
     (h : SoundBound W b) (hit : W b) : Safe W d k ↔ b+d ≤ k :=
-  ⟨fun s => s b hit, admit h⟩
+  ⟨fun s => s.2 b hit, admit ⟨b,hit⟩ h⟩
 
 -- Same observation, hence a single Boolean answer, for both worlds.
 theorem information_limit (permit : Bool) {lo hi d k : Nat}
@@ -130,13 +130,14 @@ theorem continuity {s t} (st : Step s t) :
 -- Readiness and capacity conditions must persist until it gets service.
 theorem progress {W : Nat → Nat → Prop} {bound : Nat → Nat}
     {ready enabled served : Nat → Prop} {d k n : Nat}
+    (consistent : ∀ i, n ≤ i → ∃ w, W i w)
     (b : ∀ i, n ≤ i → SoundBound (W i) (bound i))
     (slack : ∀ i, n ≤ i → bound i + d ≤ k)
     (r : ∀ i, n ≤ i → ready i)
     (sched : ∀ i, ready i → Safe (W i) d k → enabled i)
     (fair : (∀ i, n ≤ i → enabled i) → ∃ j, n ≤ j ∧ served j) :
     ∃ j, n ≤ j ∧ served j :=
-  fair fun i h => sched i (r i h) (admit (b i h) (slack i h))
+  fair fun i h => sched i (r i h) (admit (consistent i h) (b i h) (slack i h))
 
 #print axioms safety
 #print axioms compose_safe

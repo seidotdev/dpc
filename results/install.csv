@@ -1,0 +1,13 @@
+candidate,old,return,accepted,still_due
+0,true,next,false,true
+0,true,failed,true,false
+0,true,refused,true,false
+0,false,next,true,false
+0,false,failed,true,false
+0,false,refused,true,false
+1,true,next,false,true
+1,true,failed,false,true
+1,true,refused,false,true
+1,false,next,true,false
+1,false,failed,true,false
+1,false,refused,true,false

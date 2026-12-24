@@ -9,10 +9,11 @@ const Build = local('dpc.build', {
 const facet = defineFacet(host => host.serve(Build, () => ({
   send: async ({key}) => key
 })))
-for (const policy of ['native','guarded']) {
-  for (const system of ['cordis','chord']) {
+const probe = process.env.DPC_ENGINE
+for (const policy of (probe ? ['native'] : ['native','guarded'])) {
+  for (const system of (probe ? [probe] : ['cordis','chord'])) {
     const seen = new Set(), delivered = []
-    for (const key of ['a','a','b']) {
+    for (const key of (probe ? [process.env.DPC_JOB] : ['a','a','b'])) {
       if (policy === 'guarded' && seen.has(key)) continue
       seen.add(key)
       if (system === 'chord') {

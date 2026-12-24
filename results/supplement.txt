@@ -1,0 +1,32 @@
+all 0 1512 1034 180 0
+all 1 1512 1034 607 113
+all 2 1512 1034 1034 118
+all 3 1512 1034 720 0
+all 4 1512 1034 952 0
+all 5 1512 1034 1034 0
+shared_active 0 648 314 0 0
+shared_active 1 648 314 157 113
+shared_active 2 648 314 314 118
+shared_active 3 648 314 0 0
+shared_active 4 648 314 232 0
+shared_active 5 648 314 314 0
+requests B0 1080 854
+requests B3 540 314
+requests B4 308 82
+requests B5 226 0
+timer 0 40.717
+timer 1 30.981
+timer 10 115.763
+timer 100 804.598
+event 0 134.123
+event 1 163.541
+event 10 235.323
+event 100 1154.962
+task 0 563.989
+task 1 582.238
+task 10 643.437
+task 100 1536.877
+receipt 0 241.231
+receipt 1 228.727
+receipt 10 286.443
+receipt 100 1152.389
