@@ -26,7 +26,7 @@ A build server accepts a job. Its reply is lost, and the plugin that requested t
 - Affiliation in the manuscript — Sei (sei.dev)
 - Correspondence in the manuscript — support@sei.dev
 
-Leave the journal reference, DOI and report number empty unless one is assigned. The public [Sei commit](https://github.com/seidotdev/sei/commit/7314dae4fc372d83b89ed602bf4c0d2d34f362a7) identifies the experimental baseline. The DPC research repository must be accessible to readers before the manuscript is released.
+Leave the journal reference, DOI and report number empty unless one is assigned. The public [Sei commit](https://github.com/seidotdev/sei/commit/7314dae4fc372d83b89ed602bf4c0d2d34f362a7) identifies the experimental baseline. The [research repository](https://github.com/seidotdev/dpc) includes the proofs and replication data.
 
 ## Author checks before submission
 
