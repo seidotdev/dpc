@@ -1,0 +1,13 @@
+.tools/
+.venv/
+__pycache__/
+node_modules/
+target/
+states/
+*.olean
+*.aux
+*.log
+*.pdf
+*.out
+*.toc
+.DS_Store

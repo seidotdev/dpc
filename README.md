@@ -1,0 +1,11 @@
+# Dynamic Plugin Calculus
+
+**A Calculus of Dynamic Plugin Composition with Durable State and Irreversible Effects**
+
+Frank Dai · Sei (sei.dev) · support@sei.dev
+
+Private research in progress. The starting point is a build accepted by a remote service just before a plugin upgrade. Which state can the host release, which state must survive and which jobs can proceed independently?
+
+[Evaluation protocol](PROTOCOL.md) · [Sei](https://github.com/seidotdev/sei)
+
+Original manuscript and original research data, including results, are licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Original implementation, models, proofs and scripts are under [MIT](LICENSE). External software and quoted material retain their own terms.
