@@ -1,0 +1,3 @@
+# Addendum 4 — product workflow population
+
+Complement the seeded storage grid with one functional public API exercise. Use the unmodified pinned StorePool, one connector, 200 independent rule registrations, 50 distinct failed changes and one successful signal. Create work through the event API and enter waits by submitting valid next steps through step_flow. Require exactly 10,000 distinct flows in waiting phase and no eligible work before the signal. Require each of the 200 rules to account for 50. Check the resulting ready count and the first due batch after the signal. This exercise uses neither direct SQL insertion nor an actual plugin executable. Do not use it to estimate daemon throughput or latency. Report rejection at a product limit as a negative result.
