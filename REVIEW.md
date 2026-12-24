@@ -15,4 +15,6 @@ Four selected model reviewers (Astra, Opus, Fable and Carbon) independently chal
 
 ## Remaining publication checks
 
-The product commit is not available from the public upstream at the time of this review. Release of that commit needs separate approval. Review the exact manuscript, the substantial AI assistance statement, and the scope of the empirical comparisons before publication. The proposed arXiv categories are cs.PL and cs.SE with cs.PL primary. The intended manuscript license is CC BY 4.0. Verify the submitting author's account, eligibility and license choices at submission.
+The [product baseline](https://github.com/seidotdev/sei/commit/7314dae4fc372d83b89ed602bf4c0d2d34f362a7) is public on the dedicated research branch. An unauthenticated HTTPS fetch returned the exact commit and the same source tree as the experimental checkout. From that fetch, a fresh build reproduced all 12 rows of `results/install.csv` byte for byte. The store API run reproduced the counts in `results/population.txt` across 200 rules. All 10,000 waiting workflows became ready and the first batch returned eight. This recheck did not run the daemon. The candidate fix remains confined to the research drivers.
+
+Review the exact manuscript, the substantial AI assistance statement, and the scope of the empirical comparisons before publication. The proposed arXiv categories are cs.PL and cs.SE with cs.PL primary. The intended manuscript license is CC BY 4.0. Verify the submitting author's account, eligibility and license choices at submission.

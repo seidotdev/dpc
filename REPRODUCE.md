@@ -39,11 +39,26 @@ Temporal uses the SDK local test server download. The Chord adapter uses a local
 
 ## Production baseline
 
-An exact checkout of [Sei](https://github.com/seidotdev/sei) containing 7314dae4fc372d83b89ed602bf4c0d2d34f362a7 is required. The upstream publication of this revision has not been confirmed. Do not substitute the tip of main. Run the following CLI and daemon probes only inside a disposable macOS guest with no personal credentials or shared folders. The VM check is a guardrail and cannot verify that a guest is disposable. Transfer the pinned source and drivers to the guest without credentials. Keep ample free space for two Rust builds.
+The [Sei baseline](https://github.com/seidotdev/sei/commit/7314dae4fc372d83b89ed602bf4c0d2d34f362a7) is public on [research/dpc-7314dae](https://github.com/seidotdev/sei/tree/research/dpc-7314dae). The studies use the exact commit below. The branch is a discovery aid. The commit ID determines the input.
+
+From the DPC root, use a fresh directory for the baseline. This works without GitHub credentials or a pre-existing Sei checkout. The command verifies the fetched commit and checks out a detached worktree without changing any existing branch.
 
 ```sh
-git -C ../sei worktree add --detach "$PWD/.tools/sei-fixed" 7314dae4fc372d83b89ed602bf4c0d2d34f362a7
-export SEI_DIR="$PWD/.tools/sei-fixed"
+set -e
+mkdir -p .tools
+pin=7314dae4fc372d83b89ed602bf4c0d2d34f362a7
+SEI_DIR=$(mktemp -d "$PWD/.tools/sei.XXXXXX")
+export SEI_DIR
+git -C "$SEI_DIR" init -q
+git -C "$SEI_DIR" fetch --depth=1 --no-tags https://github.com/seidotdev/sei.git refs/heads/research/dpc-7314dae
+test "$(git -C "$SEI_DIR" rev-parse FETCH_HEAD)" = "$pin"
+git -C "$SEI_DIR" checkout -q --detach "$pin"
+test -z "$(git -C "$SEI_DIR" status --porcelain)"
+```
+
+Run the CLI and daemon probes below only inside a disposable macOS guest with no personal credentials or shared folders. The VM check cannot verify that a guest is disposable. Provision the source and drivers in the guest, repeat the checkout there, and keep ample free space for two Rust builds. The candidate is compiled in a temporary export of the original commit.
+
+```sh
 DPC_DISPOSABLE_VM=1 bash eval/sei.sh
 DPC_DISPOSABLE_VM=1 python3 eval/daemon.py
 DPC_DISPOSABLE_VM=1 DPC_UNSIGNED=1 python3 eval/daemon.py

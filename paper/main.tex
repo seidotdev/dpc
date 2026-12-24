@@ -409,7 +409,7 @@ Invariant confluence~\cite{iconf} characterizes coordination-free transactions u
 A host can release a subscription, preserve a continuation and remember a consumed dispatch right in the same replacement. A failed return from a superseded plugin can change durable state even when successful returns are fenced. We reproduced this difference at the store boundary and forced the stale failure through the daemon after a compatible upgrade. The admission study gives a second lesson. Safety depends on combinations of possible outcomes, and better evidence can recover progress without retrying an old action. Which combinations can be certified economically remains an implementation question.
 
 \paragraph{Research artifacts and assistance.}
-The artifact is prepared at \repo{} for release after review. Generative AI systems assisted with literature triage, mathematical formulations, code, experiment orchestration, analysis and manuscript preparation. The work requires human verification before submission. Code and results are distinguished from proposed guarantees throughout.
+The \href{https://github.com/seidotdev/dpc}{DPC repository} contains the proofs and experimental data. Appendix~E identifies the reference implementation and its exact revision. OpenAI Codex assisted with literature triage, mathematical formulations, code, experiment orchestration, analysis and manuscript preparation. Additional language models assisted with literature review and technical criticism. These automated reviews do not constitute peer review. Code and results are distinguished from proposed guarantees throughout.
 
 
 \appendix
@@ -503,7 +503,9 @@ The two rows following a positive reply exercise distinct kill points but do not
 
 
 \section{Measurement and replication}
-The repository \repo{} contains the frozen protocol, executable drivers, model files, original tables and reproduction instructions. Follow-up protocols are recorded in research commits \code{ad47fcc}, \code{4c05c87} and \code{47ee579}. The first evidence snapshot is \code{e26cb17}. The product baseline is \url{https://github.com/seidotdev/sei} at revision\par\noindent\nolinkurl{7314dae4fc372d83b89ed602bf4c0d2d34f362a7}.\par Both repositories must expose the referenced revisions before a reader can independently reproduce the product experiments. Availability at these URLs is pending release review.
+The repository \repo{} contains the frozen protocol, executable drivers, model files, original tables and reproduction instructions. Follow-up protocols are recorded in research commits \code{ad47fcc}, \code{4c05c87} and \code{47ee579}. The first evidence snapshot is \code{e26cb17}. The public \href{https://github.com/seidotdev/sei/tree/research/dpc-7314dae}{\Sei{} research branch} points to the following baseline commit:
+\par\noindent\href{https://github.com/seidotdev/sei/commit/7314dae4fc372d83b89ed602bf4c0d2d34f362a7}{\texttt{7314dae4fc372d83b89ed602bf4c0d2d34f362a7}}.
+\par The replication guide verifies this identifier before running the product experiments. The candidate guard is applied only to disposable exports. The public baseline preserves the original behavior.
 
 The evaluation used arm64 macOS, Python 3.12.15, Rust 1.100.1, Node 26.15.1 and Java 25. We used Lean 4.19.0 and TLC revision \code{8650790}. The application probes used Cordis 4.0.0-rc.16, Chord 1.11.0, LangGraph 1.0.5, the Temporal Python SDK 1.20.0, Golem 1.6.6 and Apache Maka revision \code{7cb0109}. Each driver uses synthetic inputs. No production builds are dispatched.
 
