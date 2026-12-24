@@ -331,7 +331,9 @@ Across $7\cdot4\cdot5=140$ rows, 98 settled, 32 remained unknown and 10 retained
 These counts include repeated controls. With no crash the four recovery choices coincide. A one-key trial with no blind retry cannot distinguish the deduplication profiles by their effects. The replacement flag changes the stored epoch but the child checks only availability and write authority. This experiment cannot detect a missing generation check. The process experiment does not kill a network stack, simulate torn storage or test a production provider.
 
 \subsection{Sei and the generation counterexample}
-We fixed the baseline to \code{7314dae} and ran the four suites inside a disposable macOS virtual machine with a detached checkout, the stock Rust toolchain and an empty build directory. The effects target and filtered request, lifecycle and interaction suites passed 5, 8, 5 and 6 tests respectively. Earlier host runs were excluded, including one exposed to concurrent edits and one subject to shared cache reuse. Those tests cover individual paths. We separately constructed a return from generation one at revision one against a current generation of either one or two.
+We fixed the baseline to \code{7314dae} and ran the four suites inside a disposable macOS virtual machine with a detached checkout, the stock Rust toolchain and an empty build directory. The effects target and filtered request, lifecycle and interaction suites passed 5, 8, 5 and 6 tests respectively. Earlier host runs were excluded, including one exposed to concurrent edits and one subject to shared cache reuse. A subsequent \href{https://github.com/seidotdev/sei/actions/runs/51523080292}{Linux CI run} of the same commit failed a sandbox check that passed in the guest. The plugin listed two unexpected file descriptors. The log does not identify their targets or establish access to a protected resource. Complete mediation remains a model assumption.
+
+We separately constructed a return from generation one at revision one against a current generation of either one or two.
 
 \begin{table}[ht]
 \centering
