@@ -1,0 +1,547 @@
+\documentclass[11pt]{article}
+\usepackage[letterpaper,margin=1.02in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,booktabs,graphicx,microtype,xcolor,tikz}
+\usetikzlibrary{arrows.meta,positioning}
+\definecolor{ink}{HTML}{142D43}
+\definecolor{lake}{HTML}{00675F}
+\usepackage[colorlinks=true,allcolors=lake]{hyperref}
+\hypersetup{pdftitle={A Calculus of Dynamic Plugin Composition with Durable State and Irreversible Effects},pdfauthor={Frank Dai}}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}{Lemma}
+\newtheorem{definition}{Definition}
+\newcommand{\W}{\mathcal W}
+\newcommand{\Safe}{\mathsf{Safe}}
+\newcommand{\ok}{\mathsf{OK}}
+\newcommand{\step}[1]{\xrightarrow{\smash{#1}}}
+\newcommand{\code}[1]{\texttt{#1}}
+\newcommand{\paper}{Dynamic Plugin Calculus}
+\newcommand{\repo}{\url{https://github.com/seidotdev/dpc}}
+\newcommand{\Sei}{\textsc{Sei}}
+\setlength{\emergencystretch}{2em}
+\setcounter{tocdepth}{1}
+\title{\color{ink}\bfseries A Calculus of Dynamic Plugin Composition\\with Durable State and Irreversible Effects}
+\author{Frank Dai\\[2pt]\small Sei (\url{https://sei.dev})\\\small\href{mailto:support@sei.dev}{support@sei.dev}}
+\date{\small Research draft \quad$\cdot$\quad December 2026}
+\begin{document}
+\maketitle
+\begin{abstract}
+A build server accepts a job. Its reply is lost, and the plugin that requested the job is replaced. Which parts of the old computation should disappear? We give separate transition rules for releasing resources, preserving object identity and retaining evidence about external effects. In the \paper{} (DPC), each component must preserve a host contract even as other components change. We prove a conditional composition theorem and characterize a limit on safe admission when external outcomes are unobservable. For shared capacity, a bound on joint exposure yields a computable sufficient rule. In 1,512 finite admission cases, the rule admitted 952 of 1,034 provably safe requests with no unsafe admissions. Checking each old request separately admitted 118 unsafe requests. An experiment with the \Sei{} storage implementation found that superseded failure and refusal results could advance an object's revision in a constructed state where a successful result was fenced. A uniform transaction guard rejected all three. We distinguish the checked core, the finite models and the measurements. The contract permits indefinite uncertainty and makes no guarantee of exactly-once execution at a remote provider.
+\end{abstract}
+\noindent\textbf{Keywords}\quad dynamic composition, plugin replacement, durable execution, effect mediation, authorization
+\clearpage
+\tableofcontents
+\clearpage
+
+\section{Introduction}
+A continuous integration plugin manages three things that can easily share a single in-memory handle. It listens for changes, remembers which commit it is testing and asks another service to start a build. When an administrator removes the plugin, keeping the listener is a leak. Discarding the commit loses the continuation. Discarding the dispatch record may start a second build. No single rule for the lifetime of the handle serves all three purposes.
+
+Shi, Zhang and Cui~\cite{shi} give reversible effects and reactive coeffects a common context. Their system boundary in Section~6.1 is particularly useful here. An emission that the context cannot undo has no tracked transformation of that context. A build request may be just such an emission. We ask what the host must retain about it, including when the requesting code never runs again.
+
+\paragraph{Running history.}
+Plugin $p_0$ opens a subscription and creates object $o$. The object sleeps until commit $c$ arrives. A host transaction consumes the right to dispatch job $k=(o,c,\text{build})$. The provider accepts it, the reply disappears, and the host crashes. An administrator then installs $p_1$ and revokes the old write grant. Another object asks to build $c'$ on a different runner. A system that simply reruns the first step risks duplicating $k$. A system that freezes the whole installation may prevent a job that could safely proceed. A third possibility is to keep $k$ unresolved and decide the fate of $c'$ using only what the host can establish.
+
+\paragraph{Questions and contributions.}
+We ask when local transition contracts suffice for global safety, when an unrelated operation can progress, and which guarantees survive translation into an actual plugin host. We give an interleaving semantics with separate object and effect histories, a contract for changing implementations, and a joint admission criterion. We derive a sharp information bound for the capacity fragment. We then compare the reasoning with mechanized projections, process failures, six runtime probes and storage transactions. The evaluation deliberately includes a path where the reference system fails the proposed contract.
+
+\section{Background and problem statement}
+\paragraph{Scope.}
+A component is executable code associated with a host-controlled activation. An object is a durable identity with a revision, payload and continuation. An obligation is a host record of what remains possible after it grants a particular dispatch. For example, a provider can accept a build while a local transaction records only that the request might have left. A later refund or cancellation is a distinct operation with its own authorization and possible failure.
+
+\paragraph{Trust and failure model.}
+The host serializes all changes to the protected state in committed transactions. A crash loses volatile state. Committed records survive without rollback, including the grant order, business identities and spent rights. A restarted host fences older writers. A partition that leaves two independent, unfenced writers is outside this model. Each live dispatch token is linear and the egress adapter performs at most one application send per token. A retrying proxy violates this assumption unless its retries are modeled separately. The provider may delay, reject or duplicate work. We assume only those bounds on its behavior explicitly certified by the contract. In particular, a unit reservation requires an upper bound of one on the effect of an attempt.
+
+The host authenticates callers, mediates all protected egress and obtains authoritative mappings for capabilities, aliases and resource scopes. Untrusted plugins cannot use a second network path. A malicious host, incomplete mediation, forged authoritative evidence and storage corruption are excluded. These premises are needed for safety even with an unfair scheduler. Fairness enters only the progress argument.
+
+\paragraph{Observation.}
+A host trace contains grant changes, object commits, claims, application sends and evidence records. A provider trace additionally contains acceptance and effect events. Two histories with identical host observations can disagree on whether a remote build exists. Write $h\sim h'$ for equality of host observations, including the contract version known at each step. A later observation can distinguish histories. It cannot make an earlier decision better informed.
+
+\section{Three classes of state}
+A configuration is $\Sigma=\langle C,R,D,E,A\rangle$. A physical state also contains an external world $w$ that the host observes only through specified channels. A convenient implementation of $C$ has a durable installation plan and a volatile activation map. $A$ contains ordered grants for dispatch, evidence lookup and disclosure. A grant for one purpose cannot be silently reused for another.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[font=\small,>=Latex,box/.style={draw=ink,rounded corners=2pt,minimum width=3.65cm,minimum height=8mm,align=center},arr/.style={->,thick,draw=lake}]
+\node[box,fill=ink!6] (code) at (0,1.5) {Component $p_g$};
+\node[box] (r) at (-4.25,0) {Resource $R$};
+\node[box] (d) at (0,0) {Object $D$};
+\node[box] (e) at (4.25,0) {Obligation $E$};
+\node[box,fill=lake!7] (rr) at (-4.25,-1.4) {Release subscription};
+\node[box,fill=lake!7] (dd) at (0,-1.4) {Keep job and revision};
+\node[box,fill=lake!7] (ee) at (4.25,-1.4) {Keep spent right};
+\foreach \a in {r,d,e} {\draw[arr] (code) -- (\a);}
+\draw[arr] (r) -- (rr);\draw[arr] (d) -- (dd);\draw[arr] (e) -- (ee);
+\end{tikzpicture}
+\caption{One change of code induces three different transitions. The rightmost record must survive even if the middle object is no longer runnable.}
+\label{lifetimes}
+\end{figure}
+
+\paragraph{Resources.}
+Let $R_i$ be a finite sequence of cleanup actions owned by activation $i=(p,g)$. Acquisitions record an inverse before exposing the handle. Ownership is exclusive or represented by a distinct reference lease. Disposal runs inverses in reverse order. A crash may require the operating system or an external lease protocol to reclaim actual resources. Losing the handle alone does not prove release.
+
+\paragraph{Objects.}
+$D(o)=(v,r,b,q)$ stores schema $v$, revision $r$, payload $b$ and continuation $q$. A waiting object consumes a storage record and may require index maintenance. It need not retain a live plugin task. An invocation receives a snapshot and returns a proposal. Only the host commits it, even if it describes failure.
+
+\paragraph{Obligations.}
+$E(k)$ binds a stable business key, immutable request fingerprint, original contract, claim history and evidence. The key identifies an intended action across callers and versions. A separate key $(\text{caller},\text{request ID})$ indexes access to an RPC receipt. A caller repeating an ID with a different fingerprint gets a conflict. Releasing a receipt cache entry cannot release the underlying business claim. A host may compact spent entries into persistent tombstones if no later lookup or conflict check loses necessary information. We assume no unsafe garbage collection.
+
+\section{The Dynamic Plugin Calculus}
+\subsection{Components and binding}
+Let $P$ range over transition systems with named imports, exports, contracts and an initial activation procedure. We use
+\[
+ M ::= \mathbf{0}\mid P_i\mid M\parallel M
+       \mid \mathsf{bind}_{u\mapsto v}(M)
+       \mid \mathsf{replace}_{i\mapsto j}(M).
+\]
+A binding resolves import $u$ to a provider $v$ after checking types, scope and effect bounds. A client may require a subset of what a provider supplies. Provider replacement cannot expand a client's rights. Parallel composition uses a shared host. With $j$ ranging over the left and right sides, the structural rule is
+\[
+ \frac{(M_j,\Sigma)\step{a}(M'_j,\Sigma')\qquad
+       \ok(a,\Sigma,\Sigma')}
+      {(M_1\parallel M_2,\Sigma)\step{a}
+       (M_1'\parallel M_2',\Sigma')},
+ \quad M'_{3-j}=M_{3-j}.
+\]
+Binding hides the resolved call label but preserves its protected commits. A call whose provider is unavailable is disabled. Replacement is a host transition that atomically changes the active generation and bindings. Draining the old generation can take further steps. These rules permit an unbounded sequence of finite assemblies.
+
+\subsection{Local rules}
+Write $\Sigma[f\gets x]$ for functional update. Let $i=(p,g)$ be the current activation of an object and $a$ its authenticated caller. A rule that fails a premise cannot change protected state. The following are the nontrivial premises of two rules.
+\begin{align*}
+&\frac{C(p)=g\quad D(o)=(v,r,b,q)\quad
+          \mathsf{valid}_{v}(a,o,r,b',q')}{%
+ \Sigma\step{\mathsf{commit}(p,g,o,r)}
+ \Sigma[D(o)\gets(v,r+1,b',q')]}\\[5pt]
+&\frac{E(k).\mathit{phase}=\mathsf{prepared}\quad C(p)=g\quad
+    A\vdash (a,i,k,\mathsf{write})\quad \Safe(k,\Sigma)}
+ {\Sigma\step{\mathsf{claim}(k,i)}
+   \Sigma[E(k).\mathit{spent}\gets 1,\ R_i\gets R_i\cdot t_k,\
+           E(k).\mathit{phase}\gets\mathsf{open}]} .
+\end{align*}
+The phase transition is conditional on a matching immutable fingerprint, no spent entry and a new capacity reservation. The token $t_k$ is volatile. The reservation is durable and represented by the open record. Aliases of $k$ share that record. Validation of all shared constraints and insertion of the reservation occur in one transaction. Checking against an earlier snapshot requires revalidation.
+
+An emit consumes $t_k$ before handing off to the egress adapter. A component cannot reconstitute it from an open record. Voluntary disposal may discard a token but cannot clear the spent marker. A crash similarly discards volatile tokens. The host recovers any open, unproved result as unknown. The provider can still advance a request already in transit.
+
+\paragraph{Revocation.}
+A revocation competes with claim in the same transaction order. If it wins and no fresh grant intervenes, the premise $A\vdash(a,i,k,\mathsf{write})$ fails. If it loses, a physical send may still occur later. A guarantee about the instant of provider acceptance would require additional provider cooperation.
+
+\paragraph{Evidence.}
+A lookup requires an independent read grant scoped to the original contract and key. Evidence can arrive from a prior generation. The host checks its provenance, finality and fingerprint. It may append a fact to $E$ without allowing the obsolete generation to commit $D$. A nonfinal absence response leaves the obligation open. Positive final evidence moves any continuing resource consumption into the known world state before releasing an uncertainty reservation. An operator's risk decision alone does not establish what a provider did.
+
+\subsection{Replacement as contract refinement}
+For contract $K$, let $\mathcal L_K(h)$ be the prefix-closed set of protected continuations allowed after history $h$. A replacement uses a partial migration $m$ and a projection $\pi_K$ that erases private implementation events. We require
+\[
+ \pi_K(\mathrm{Traces}(P',m(\Sigma)))\subseteq\mathcal L_K(h)
+\]
+in every admissible environment, with a stable correspondence of business keys, nondecreasing revisions and unchanged historical evidence. This is a safety condition. A permanently disabled successor may satisfy it. Section~6 addresses that limitation. Incompatible objects remain on an authorized old implementation or pause with their original state intact. A format version match alone does not establish refinement.
+
+\section{Composition safety}
+Let $c_k$ and $s_k$ count claims and application sends for key $k$ in a history. Let $t_k\in\{0,1\}$ count live tokens. These are history variables. Only the spent bit, key, payload reference and evidence must be recoverable. Write $\mathcal I$ for exclusive ownership of leases, the generation and revision checks on every object commit, the claim and token bounds below with authorization at claim, and the application invariant $I$ on all possible continuations of outstanding work. Assume initially empty histories or a consistent retained prefix.
+
+\begin{theorem}[Resource restoration]
+For a finite activation with exclusive resources or independently releasable leases, successful disposal removes exactly its live leases and preserves other owners' lease projections.
+\end{theorem}
+\begin{proof}
+Represent a lease by an owner and handle. Unwind the final acquisition. Its inverse removes that pair and changes no other owner's projection. Apply induction to the remaining sequence. For nested resources the inverse must be valid while its parent still exists. The hypothesis excludes cleanup that silently fails after a timeout.
+\end{proof}
+
+\begin{theorem}[Object continuity]
+Assume every result commits against the current generation and revision, and every migration preserves identity and outstanding continuations. If migrations never decrease revisions and generations never repeat, a proposal based on a superseded pair cannot change an object.
+\end{theorem}
+\begin{proof}
+Induct on the commits to one object. An ordinary step increases its revision by one. A migration preserves identity and never lowers its revision. A generation change invalidates an old proposal even at the same numeric revision. A revision change invalidates the second of two proposals from one generation. No other transition can write this object. The premises cover failure and refusal branches as well as successful ones.
+\end{proof}
+
+\begin{theorem}[Obligation preservation]
+Every prefix satisfies $s_k+t_k\le c_k\le 1$ for each stable key. Every increase in $c_k$ occurs under a current grant and generation. No replacement, revocation, settlement or restart restores a consumed right.
+\end{theorem}
+\begin{proof}
+All counts start at zero. The conditional transition from prepared and unspent adds one claim and one token. An emission transfers a unit from tokens to sends. Disposal and crash can decrease only the token count. The spent marker and key survive all other transitions. The grant premise holds at the only transition that increases $c_k$. Later evidence cannot decrease a history count.
+\end{proof}
+
+\begin{definition}[Admissible component]
+Each concrete step projects to a protected host rule, an allowed environment step, or a stutter. The component cannot write another activation's leases, commit outside the object rules, or cause untracked protected egress. The host maintains a sound set of possible outcomes and checks joint safety on each admission.
+\end{definition}
+
+\begin{theorem}[Composition safety]\label{composition}
+Assume an initial state satisfying $\mathcal I$, admissible components, generation-checked bindings and serialized protected rules. Suppose each environmental update is covered by the admitted effect envelopes and each migration satisfies its contract. Require the frame and residual conditions in Appendices~\ref{rules} and~\ref{resid}. Arbitrary interleavings of activation, execution, disposal, compatible replacement, revocation, crash and recovery preserve $\mathcal I$.
+\end{theorem}
+\begin{proof}
+First induct on the assembly. A leaf has the projection property by admissibility. A parallel step comes from one subtree. Its injection into the whole system preserves the other private projections and validates shared state at the host transition. Binding erases only unprotected events. At replacement the migration and historical correspondence premises give an admissible successor subtree that preserves the contract on retained state.
+
+Next induct on global prefix length. Stuttering is immediate. For a projected local step apply the first three theorems to the changed projections. An admission extends possibilities only with futures allowed by $I$. Evidence restricts them or moves a previously reserved effect into known usage. Provider transitions select prefixes of allowed futures. Crash removes volatile capability to act while preserving the overapproximation of possible effects. A restart admits nothing until it has reconstructed holds. The environment premise excludes unmodeled increases in exposure. This covers the cases and preserves the conjunction. Every safety violation has a finite bad prefix, so the result extends to infinite executions.
+\end{proof}
+
+An implementation must discharge the projection and outcome premises. Two plugins that both observe the same free slot before either reserves it illustrate the cost of omitting the shared transaction. Each local check can succeed while their joint outcome violates capacity.
+
+\section{Independent progress}
+\subsection{Knowledge and admission}
+Let $\W(h)$ contain the worlds compatible with the observation $h$ and trusted contracts, including the actual world. An inconsistent evidence set disables admission. For proposed operation $x$, let $F(w,x)$ contain every prefix of every permitted interleaving of $x$ with outstanding effects in $w$ before further admissions. Define
+\[
+ \Safe(x,h) \equiv \W(h)\ne\varnothing \ \land\
+   \forall w\in\W(h),\,\forall v\in F(w,x),\ I(v).
+\]
+Grant checks, identity and local validity remain separate premises. For any deterministic decision function of $h$ alone, accepting an unsafe $x$ admits a violating continuation in some compatible world. Conversely this predicate permits exactly those eligible actions that preserve $I$ over this horizon. It gives a specification against which to measure a conservative implementation.
+
+\subsection{A computable fragment}
+For a pool of capacity $K$, let $u(w)$ denote peak occupancy by known and outstanding operations. A candidate adds at most $d$ units. If $b\geq\sup_{w\in\W(h)}u(w)$, then $b+d\le K$ suffices. The inequality is also necessary if the bound is attained and the candidate can realize its full demand at that peak. Without simultaneous attainability it can be conservative.
+
+For $n$ uncertain unit effects, partition them into groups, each certified to use at most one unit. Summing one per group gives a bound by addition of inequalities. Unclassified operations are singleton groups. For adjacent pairs this gives $\lceil n/2\rceil$ if at most one member of each pair can occur. Our deliberately incomplete implementation ignores global exclusion evidence. An exact solver for the additive fragment can ask whether
+\[
+ \exists z\in\{0,1\}^n\quad
+   H(z)\ \land\ \sum_i z_i\le K\ \land\ d+\sum_i z_i>K .
+\]
+Here $H$ encodes evidence. An unsatisfiable query certifies capacity safety only after checking the base constraints for consistency. The experimental families always admit the zero vector. Solver timeout cannot certify admission.
+
+\begin{figure}[ht]
+\centering
+\begin{tabular}{lccc}
+\toprule
+Possible occupancy & Prior units & New units & Total \\
+\midrule
+Only build $a$ & 1 & 1 & 2\\
+Only build $b$ & 1 & 1 & 2\\
+Both builds & 2 & 1 & \textbf{3}\\
+\bottomrule
+\end{tabular}
+\caption{With capacity two, a check against each single build misses the last row. Trusted evidence that $a$ and $b$ are mutually exclusive removes that row.}
+\end{figure}
+
+\begin{theorem}[Conditional independent progress]
+Suppose a request remains ready, authorized and current from some point on. Suppose the computed bound always leaves sufficient capacity, no other guard disables the request, the host eventually offers uninterrupted service and scheduling is weakly fair for that request. The request eventually obtains admission even if an unrelated obligation never settles.
+\end{theorem}
+\begin{proof}
+The capacity bound ensures safety for every validation. The remaining premises make admission continuously enabled from the specified point. Weak fairness yields the step. This argument has no dependency on settlement of the unrelated operation.
+\end{proof}
+
+This argument does not establish fairness of a particular scheduler. Remote completion requires additional premises about provider responsiveness.
+
+\begin{theorem}[Information limit]
+If observation-equivalent worlds $w_0,w_1$ admit different safe decisions for $x$, no policy based only on that observation can guarantee safety in both and permit every actually safe action in each.
+\end{theorem}
+\begin{proof}
+Let $x$ be safe in $w_0$ and unsafe in $w_1$. Acceptance violates safety in $w_1$. Rejection misses a safe action in $w_0$. The policy has the same input in each world. A randomized policy with positive acceptance probability also cannot give a zero-error guarantee in $w_1$.
+\end{proof}
+For example, a provider can return an empty query just before committing an in-flight request~\cite{limbo}. Two distinct resource names may also alias a single quota. A host can improve its decision by acquiring stronger evidence or restricting the contract.
+
+\section{Formal verification}
+\paragraph{Lean.}
+\code{formal/Core.lean} defines an inductive relation for one key, natural-number epochs and revisions, and traces of arbitrary finite length. The invariant uses a Boolean token and two history counters. \code{preserve} inspects the constructors. \code{safety} lifts that result by induction. \code{no\_restore} proves monotonicity of claim count and settlement. \code{compose\_safe} lifts two assumed component simulations through interleaving for one step. The file separately proves a lease projection identity, a revision lemma, a numeric bound and its attained converse, and implications for fairness and hidden information.
+
+Preparation is silent in this projection. A receipt models positive evidence about a sent operation under read authorization. Evidence validation is abstract. Replacement changes the epoch and clears write permission. A live successor can receive a new grant. The development does not mechanize arbitrary migrations, provider semantics, binding graphs or the whole proof of Theorem~\ref{composition}. A revision lemma alone cannot exclude a stale writer that increments a revision. This requires the step premises.
+
+\paragraph{TLA+ and TLC.}
+The finite specification has two keys, two epochs, a shared write bit and an independent read bit. It tracks sets of claimed, certified, sent and settled keys and volatile tokens. A restart toggles availability and loses the tokens. With capacities one and two, TLC reached 128 and 328 distinct states respectively, with no reported safety or monotonicity violation. Capacity counts consumed rights for the whole execution. Sets alone do not count repeated emits. The Lean counters and experiment traces address that distinction.
+
+\paragraph{Correspondence.}
+Map the first claim to insertion into the claim and token sets, emission to token removal and send insertion, and completion evidence to settled insertion. Crash discards tokens. The models differ in permission and recovery granularity. Neither is generated from Rust. Agreement on shared observations is a consistency check.
+
+\paragraph{Restricted reversible fragment.}
+Consider a sequential source with private acquisitions, registered inverses and last-in-first-out disposal. Translate an activation to a fresh DPC owner and its accumulator to the owner's cleanup stack. Restrict $D,E$ to empty maps and keep authorization fixed. Relate states by equal private handle maps and inverse stacks. The empty stacks are related. Acquisition adds the same fresh handle and inverse on both sides. Release applies the same top inverse and removes the pair. Induction gives equal handle traces up to private administrative steps. This correspondence covers a small fragment of the setting of Shi et al.~\cite{shi}. It excludes reactive coeffects and does not inherit confluence.
+
+\section{Reference implementation}
+\Sei{} separates a trusted daemon, a worker and plugin processes. The daemon owns the persistent store and mediates external requests. Community code runs under platform isolation. A plugin can propose a workflow step and exit. A trusted in-process protocol adapter shares the daemon's failure domain. The lifetime manager uses rutis~\cite{rutis} to mount and drain instances. The host associates them with content or protocol versions and maintains active-use counters.
+
+The host writes an intent, checks policy, claims the operation in a store transaction and then invokes its proxy. A process failure between the last two steps can leave an unresolved record without a physical send. The provider may support lookup subject to current authority. An unknown status records a limit on what the host can assert.
+
+For plugin requests the evaluated hold groups operations by project, package and request name. This can group independent builds and miss cross-name aliases. A new authorization requirement can itself prevent renamed requests. We did not demonstrate unauthorized remote execution. Direct calls can receive fresh IDs. Cross-device receipt isolation alone does not supply stable business identity. Automatic lookup can end with the original grant. Thus \Sei{} is a partial reference implementation and a source of counterexamples.
+
+\section{Evaluation}
+\subsection{Protocol and evidence}
+Protocol 1 preceded scoring in research commit \code{bc2f768}. We distinguish finite policy decisions, abstract schedules, process histories, library calls and baseline product tests. Tables report counts on enumerated workloads or descriptive measurements. There is no random sample of deployed users. Our primary endpoints are safety violations and the fraction of provably safe requests admitted.
+
+\subsection{Joint admission}
+The grid crosses capacities 1--6, pending counts 0--6, demands 1--3, three evidence patterns, same versus renamed request channels, and shared versus distinct pools. These are $6\cdot7\cdot3\cdot3\cdot2\cdot2=1{,}512$ offers. Each old request can consume zero or one unit. Evidence is unrestricted, exclusive within adjacent pairs, or mutually exclusive globally. Each new request has a distinct business identity. An exhaustive bit-vector enumerator and a separately encoded Z3 integer query agree on every label. Finite coverage is exhaustive only in this grid.
+
+\begin{table}[ht]
+\centering
+\caption{Admission decisions. A positive decision admits the offer. An FP admits a request unsafe in at least one compatible world. FN counts unnecessary holds.}
+\label{admission}
+\begin{tabular}{lrrrrr}
+\toprule
+Policy & TP & FP & FN & TN & Safe recall (\%)\\
+\midrule
+B0 Global hold &180&0&854&478&17.41\\
+B1 Channel hold &607&113&427&365&58.70\\
+B2 Pairwise capacity &1,034&118&0&360&100.00\\
+B3 Pool hold &720&0&314&478&69.63\\
+B4 Reservation bound &952&0&82&478&92.07\\
+B5 Enumeration &1,034&0&0&478&100.00\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+All policies reject demands exceeding the pool alone. B0 blocks all remaining offers while anything is unresolved. B1 approximates one aspect of the \Sei{} hold under fixed project and package. Its errors in this grid are predictions about a policy, not observed effects in \Sei{}. B2 checks the demand against each pending unit individually. B3 blocks any shared pool with an unresolved request. We implemented this simple domain policy inspired by HGC~\cite{hgc}. HGC permits narrower validated domains and does not require this exact policy.
+
+B4 sums the singletons or certified pairs. It does not exploit a global exclusion declaration. It admits 232 more safe requests than B3, with no observed FP. All 82 false holds arise from global exclusion. In fact an implementation recognizing that pattern could use $\min(n,1)$ there and close the entire gap on this workload. This exposes a limitation of the benchmark. Success here requires no general solver in the production path. It also explains why treating the B2 recall of 100\% in isolation would be misleading.
+
+\subsection{Systematic scheduling and interacting mechanisms}
+We interleave four chains of attempts of lengths 5, 2, 1 and 2, preserving order inside each chain. They model the request path, upgrade followed by a stale return, revocation, and crash followed by recovery. This yields $10!/(5!2!2!)=7{,}560$ schedules, including disabled attempts. We run all 16 combinations of persistent claim, generation fence, independent lookup authorization and aggregate check. Another 1,000 shuffles per combination use seed 1729. The random sampler chooses among nonempty chains and can repeat a schedule.
+
+\begin{table}[ht]
+\centering
+\caption{Selected schedule outcomes. Each row has 7,560 schedules. A trace can have several outcomes. A blocked read is a progress cost.}
+\begin{tabular}{lrrrrr}
+\toprule
+Removed & Reclaim & Resend & Stale & Quota & Read blocked\\
+\midrule
+None & 0&0&0&0&0\\
+Durability &532&252&0&0&0\\
+Fence &0&0&5,040&0&0\\
+Independent read &0&0&0&0&1,409\\
+Aggregate check &0&0&0&1,313&0\\
+Read and aggregate &0&0&0&2,386&1,409\\
+All four &532&252&5,040&1,266&1,549\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+A stale event is an attempted return from the old generation while the host is available. Its rejection is defined by the fence in this model. The quota column is a supplementary probe of the final reservation set before a last lookup. It asks whether adding a third unit could exceed a capacity of two. Losing the durable record can reduce this count by hiding exposure. For that reason a smaller quota count on an unsafe variant is no improvement. These are executable consequences of the abstract switches. They do not establish frequencies or causal effects in a running engine.
+
+\subsection{Crash experiment}
+In a separate experiment a child process stores its intent and claim in SQLite with full synchronization. A parent process mediates a provider and retains an independent in-memory ledger. It kills the child after preparation, claim, ingress, positive reply, receipt processing or settlement, then starts another child against the file. At recovery it makes no change, revokes, replaces with a freshly granted successor, or unloads. There is also a no-crash control. The provider profiles are opaque lookup, delayed confirmation, durable deduplication, expired deduplication and capacity one.
+
+Across $7\cdot4\cdot5=140$ rows, 98 settled, 32 remained unknown and 10 retained an unclaimed intent. There were no repeated claims, sends exceeding claims, duplicate effects or settlements without an effect. In all 20 post-claim cuts, the right was spent even though the child had not sent anything. They account for 20 of the 32 unknown cases. The other 12 were prior sends to opaque providers. A delayed provider can answer the first lookup negatively and commit before the second. No retry was needed to resolve that case.
+
+These counts include repeated controls. With no crash the four recovery choices coincide. A one-key trial with no blind retry cannot distinguish the deduplication profiles by their effects. The process experiment does not kill a network stack, simulate torn storage or test a production provider.
+
+\subsection{Sei and the generation counterexample}
+We fixed the baseline to \code{7314dae} and used a detached checkout, the stock Rust toolchain and an empty build directory. The effects target and filtered request, lifecycle and interaction suites passed 5, 8, 5 and 6 tests respectively. Earlier attempts exposed to concurrent edits or cache reuse were excluded. Those tests cover individual paths. We separately constructed a return from generation one at revision one against a current generation of either one or two.
+
+\begin{table}[ht]
+\centering
+\caption{Revision after return in a rolled-back store transaction. The rejected operation retains revision one.}
+\begin{tabular}{lrrr}
+\toprule
+Return & Current & Superseded & Superseded with guard\\
+\midrule
+Next step &2&1&1\\
+Failure &2&2&1\\
+Refusal &2&2&1\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+An ordinary next step carries the generation to storage. The other two variants carry a diagnostic alone. The store can increase the revision and schedule another attempt for a failure. The refusal can also change the reason the successor will see. An envelope check in the same transaction, performed before branching on the result, preserves all three current returns and rejects all three stale ones. The experiment directly changes the generation in an isolated store. It demonstrates the store-level gap. It does not establish reachability of every interleaving through the complete daemon or deploy a fix.
+
+\subsection{External systems and lifetime management}
+We submitted application keys $a,a,b$ to six integrations. Cordis ran plugin activation, Chord invoked a local facet, LangGraph ran a graph, Temporal ran separate workflows, Apache Maka admitted native capabilities and Golem ran a local counter actor. Each unguarded application delivered three calls. Placing the same sequential first-key-wins policy before each application delivered two. The calls have separate invocation identities. Golem, for example, assigns a different transport key to each invocation. The repeated input is an application-level repeat. This probe establishes the portability of a narrow guard. It does not test durable key retention across engine failures. Maka's additional native tests include provider retirement and call settlement. The integrations do not provide matched full recovery histories for all engines.
+
+Our Rust lifetime experiment compares a rutis instance that registers cleanup and an explicit Tokio stop procedure using the same notification channel. There were 30 paired samples per workload after three warmups, alternating order. Neither variant returned early or left an active counter. The median lease drain took $12.06\,\mu$s with rutis and $6.77\,\mu$s with direct Tokio. With child termination and reaping the medians were $37.85\,\mu$s and $38.27\,\mu$s respectively. These measurements neither isolate every cost of scheduling nor establish a performance advantage. The direct variant has no matching plugin-registration work. The ledger invariant does not depend on this choice of library.
+
+\subsection{Scale and intervention}
+The storage driver adds measurement entry points to an isolated export and uses the product migrations, event handler and due-work transaction. It inserts at most 50 waiting objects per rule. We vary population (100, 1,000, 10,000), wait type, eligible fraction (0, 1, 10, 100 percent) and repetition (three). All 144 trials produced the expected ready-row count. A poll returns at most eight rows after updating eligibility. No plugin step executes during the timed transaction.
+
+\begin{table}[ht]
+\centering
+\caption{Median transaction time in milliseconds at 10,000 waits. The zero column still runs the poll. An event that matches no wait still passes through the event handler.}
+\label{scale}
+\begin{tabular}{lrr}
+\toprule
+Wait & None eligible & All eligible\\
+\midrule
+Timer &4.057&77.793\\
+Event &34.223&146.319\\
+Task &82.342&153.489\\
+Receipt &43.999&112.574\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Task and receipt paths scan outstanding waits before limiting the ready batch. This matters even when nothing wakes. The median pre-poll RSS of the test process over the 10,000-object cells was 10.33 MiB. A separate Python comparison measured 24.88 MiB for 10,000 records and 33.81 MiB for those records plus parked tasks. These figures belong to different runtimes. We do not extrapolate them to daemon or fleet memory. The one-second idle samples have no scheduler polling. WAL file growth is an imperfect proxy for writes. Three repetitions cannot estimate tail quantiles reliably.
+
+The process harness requests no human decisions. Unresolved outcomes remain visible. It would be invalid to count every blocked operation as a person interrupted, or to classify the absence of a prompt as time saved. The attention question remains open.
+
+\section{Discussion and limitations}
+\paragraph{Cost of safety.}
+A crash in the claim-to-send window can permanently strand an operation. A provider that durably deduplicates or fences the original request can support a stronger protocol with a different theorem. Reusing the application key after a short provider retention window does not suffice. A host relying on bounded capacity must also justify its provider effect envelope.
+
+\paragraph{Scope of the theory.}
+The possible-world definition quantifies over futures and can be impractical or undecidable for unrestricted code. Our executable bound is specialized to additive capacity. Workflows with negative dependencies or irreversible payments need separate invariants and proof obligations. The model assumes authoritative alias mapping and single-writer admission. It supplies no distributed consensus protocol.
+
+\paragraph{Validity.}
+Several experimental mechanisms execute the very guard they illustrate. The independent integer oracle, separate provider and unchanged store function increase the strength of the evidence but address different questions. Workloads are synthetic. The store uses seeded records, an unoptimized build, and a single Apple M6 machine under concurrent development load. Absolute timings should not be used for service-level commitments. Appendix~\ref{gaps} lists the uncompleted parts of the evaluation.
+
+\section{Related work}
+Shi et al.~\cite{shi} explain temporal and spatial composition through reversible effects and reactive coeffects. We focus on what remains after cleanup. The object lifetime in Chord~\cite{chord}, cleanup scopes in Effect~\cite{effect} and deployment and recovery identities in Apache Maka~\cite{maka} motivate separate contracts. Dynamic workflow update research already treats safety of migrating running instances~\cite{dsu}. A version label alone is a weak substitute for such a criterion.
+
+RIFL~\cite{rifl} couples durable completion records with request identity in cooperative services. Beldi~\cite{beldi} uses durable execution mechanisms for transactional workflows. Agent libOS~\cite{libos} and Permission to Retry~\cite{retry} separate dispatch, evidence and recovery decisions. CapLease~\cite{caplease} treats authorization as durable state. HGC~\cite{hgc} already specifies a consumed dispatch right across provider handover and verified conflict domains. Matoi~\cite{matoi} discusses evidence revalidation and late outcomes. Resume Means Resume~\cite{resume} supplies a stronger example of machine-checked recovery verification. We claim no priority for these individual mechanisms.
+
+Invariant confluence~\cite{iconf} characterizes coordination-free transactions under a merge model. Its pairs are reachable states that may contain many operations. Our unitwise counterexample therefore does not refute that result. Here a serialized host must reason about uncertain futures outside its store. We study what that change of observation boundary entails for replacement and admission.
+
+\section{Conclusion}
+A host can release a subscription, preserve a continuation and remember a consumed dispatch right in the same replacement. The strongest practical lesson from the experiments is that a stale error can mutate durable state even when successful results are fenced. The admission study gives a second lesson. Safety depends on combinations of possible outcomes, and better evidence can recover progress without retrying an old action. Which combinations can be certified economically remains an implementation question.
+
+\paragraph{Research artifacts and assistance.}
+The artifact is prepared at \repo{} for release after review. Generative AI systems assisted with literature triage, mathematical formulations, code, experiment orchestration, analysis and manuscript preparation. The work requires human verification before submission. Code and results are distinguished from proposed guarantees throughout.
+
+
+\appendix
+\section{Transition contracts and frames}\label{rules}
+We spell out the operational assumptions used in Theorem~\ref{composition}. A component proposes a command. The host resolves its activation, authenticates the principal and takes one transition. Unmentioned entries remain unchanged. Generation identifiers are scoped by component and installation, monotonically allocated and persisted across restarts. The notation $C(p)=g$ abbreviates a live binding with these identities. It excludes a retiring activation even while its cleanup code is running. Each object has a unique authorized writer binding. To retain an incompatible object on old code, the host must keep a distinct active binding for that object. It cannot reuse a revoked generation.
+
+\paragraph{Frames.}
+The activation table maps each binding to its owner and contract. Authorization checks use the actual binding, never a principal supplied solely by the plugin. A return carries an immutable invocation envelope $(p,g,o,r)$ authenticated by the host. Matching includes the object's writer binding. A preparatory record binds $(k,f,K)$, with fingerprint $f$ and original contract $K$. It carries no token. A claim must also match the validated intent and its authorized principal. Reusing an intent after a handover requires a current authorization and a verified interpretation of that intent. The host owns all egress tokens even when they are indexed by activation. They are linear capabilities with a discard action. Discarding a token cannot undo a send.
+
+\begin{center}
+\small
+\begin{tabular}{@{}p{.15\linewidth}p{.365\linewidth}p{.395\linewidth}@{}}
+\toprule
+Label & Additional premise & Protected update\\
+\midrule
+Mount & Fresh owner and admissible binding & Install owner and empty stack.\\
+Acquire & Live owner, safe inverse & Add lease and inverse together.\\
+Prepare & Fresh canonical key, valid contract & Insert immutable unspent intent.\\
+Claim & Original intent, live grant and joint safety & Consume right, record exposure and issue token.\\
+Emit & Matching live token & Consume token and initiate one send.\\
+Return & Current envelope and valid result & Advance the object's revision once.\\
+Replace & Migration and binding checks & Change generation and retarget compatible objects.\\
+Retire & No further admissions on owner & Drain or discard tokens and release leases in reverse order.\\
+Revoke & Authorized policy change & Remove specified grant.\\
+Lookup & Read grant for original operation & Issue a read with no dispatch capability.\\
+Record & Authenticated observation & Append evidence and update possible outcomes.\\
+Crash & Host failure & Lose volatile activations, handles and tokens.\\
+Recover & Single writer fenced & Restore obligations before activating fresh owners.\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\paragraph{Well-formed change.}
+A capacity change must pass the same invariant check as an admission if it alters feasible outcomes. A grant edit cannot erase past use. A migration may not silently change the meaning of an outstanding quota, narrow its possible outcomes without evidence, or discard correlation constraints on which safety depends. A final negative result releases exposure only if it rules out future execution of the old request, including emissions from outstanding tokens. A terminal record never reinstates a spent key. The gate for disclosing evidence to a caller is separate from the gate for acquiring it.
+
+\section{Composition and the information bound}\label{resid}
+\paragraph{Closing the invariant under observation.}
+Let $B(h)$ be the prefix-closed language of provider continuations generated by already admitted operations, including latent tokens. No fresh claim occurs inside this language. Require the actual continuation to be represented, and require the invariant on every prefix in $B(h)$. For a non-admission extension $e$, let $p$ denote its provider observation, possibly empty. In a common state representation require
+\[
+             B(he)\subseteq p^{-1}B(h),\qquad
+ p^{-1}L=\{q\mid pq\in L\}.
+\]
+Here an unobserved provider step is handled by the union of residuals over all compatible steps. Histories carry the initial world of each continuation, so a residual starts at the corresponding successor world. A state representation change may use a simulation preserving $I$ in place of literal inclusion. This condition prevents a replacement from widening an old effect envelope. If a conservative abstraction becomes coarser, the host must separately prove safety of the enlarged language. A halt alone cannot repair a previously unsafe outstanding action.
+
+For an admission, $F$ contains prefixes of the extended language. Thus the admission test establishes the continuation invariant anew. For every other step the residual condition transfers the old invariant. Induction over the sequence of admissions, with arbitrary intervening non-admission steps, proves the application part of Theorem~\ref{composition}. Local validity checks must preserve any additional invariant over purely internal data. This proof requires neither agreement on a particular provider outcome nor progress of any component.
+
+\paragraph{Substitutability.}
+If projected successor continuations are contained in an intermediate contract and that contract is contained in the original one, transitivity gives refinement. This use of inclusion requires the same observation alphabet and a commuting projection through both migrations. For example, renaming \emph{start} to \emph{run} while deriving a new key from the new spelling violates the key correspondence even if each API has an identical payload schema. Projection that hides the second claim would defeat the argument. Claims, sends and object commits remain observable through binding.
+
+\paragraph{Closed form for the finite study.}
+Let $m(n)$ equal $n$ for free evidence, $\lceil n/2\rceil$ for pair exclusions, and $\min(n,1)$ for global exclusion. A maximizing occupancy vector is obtained by taking all units, the first of each pair plus any trailing singleton, or the first unit, respectively. Removing selected units realizes every smaller count. Hence the old peak is $\min(K,m(n))$ on a shared pool and zero on a separate one. The inequality with this peak is exact for the grid. The enumeration and solver do not use this formula. With $K=3,n=4,d=2$ and global exclusion, the exact peak is one. B4 budgets four and rejects. If instead the evidence excludes only neighbors within each fixed pair, a peak of two is attainable and rejection is required.
+
+\paragraph{Necessity of retained information.}
+Consider two histories that differ only by a send immediately before failure. In one history the send is in flight. In the other history it never happened. If retirement erases the claim and the provider cannot distinguish the histories in time, a successor that must eventually send in the second history can send twice in the first. Delay the original message until the successor sends. The finite observation prefixes remain equal until the decisive step. A host can avoid duplication by withholding the successor's send, at the cost of possible noncompletion. The argument concerns application sends. Durable provider deduplication can change the guarantee about effects without changing the send count.
+
+\section{Verification boundaries}
+\paragraph{Projection map.}
+In Lean, preparation and unmodeled work are silent. The step constructors for claim, emit and receipt observe a spent count, a token and a positive settlement. A crash disables the activation. Reactivation uses replacement followed by a grant. A token already issued can survive replacement. A crash loses it. The receipt rule assumes read authority and evidence of one send. It does not parse a provider response. The resource projection is a predicate over owner and handle, independent of the counters. Its theorem describes the postcondition of successful cleanup.
+
+In TLC, $Keys=\{a,b\}$, $epoch\in\{0,1\}$ and capacity is a constant. Policy changes can independently toggle write and lookup grants. Restart toggles host availability. The model checks that certified and claimed sets agree, that all emitted and token-bearing keys were claimed, that a key is never both emitted and token-bearing, and that settlements refer only to emissions. It checks monotonicity of claims, sends and settlements. At capacities one and two the searches generated 493 and 1,429 states, reaching depths eight and eleven. The count includes revisits. The policy certification check uses the same predicate as the claim guard. It cannot validate the external source of authority.
+
+\paragraph{Reversible source.}
+For a stack $s$, source acquisition maps $s$ to $s\cdot(h,f_h)$ with $h$ fresh. Release maps that stack to $s$ and executes $f_h$. Translate by tagging each pair with a fixed fresh owner. Erasing the tags commutes with push and pop and preserves the order of inverse execution. Conversely every translated push or pop with a fresh handle or a matching top entry corresponds to one source step. The correspondence assumes the same inverse semantics, successful termination and private handles on both sides. This defines an embedding of the specified stack language. A derivation from the full Cordis rules would additionally have to relate dependency resolution, propagation and reactive re-execution.
+
+\section{Failure histories and diagnostics}
+The schedule labels are preparation P, claim C, emission E, acceptance A, settlement S, upgrade U, late return L, revocation V, crash X and recovery R. A disabled attempt is consumed. Provider acceptance can occur during downtime. Recovery may immediately issue and use a fresh token for an eligible unspent intent. Control changes received during downtime take effect before recovery. The abstract trace has only one acceptance event. A second send need not yield a second modeled acceptance.
+
+\begin{description}
+\item[\code{PCEAULXSRV}] The first emission has been accepted. The attempted settlement occurs while down. Losing the spent record allows recovery to send again before revocation.
+\item[\code{PCEASULVXR}] The old activation returns after an upgrade. Without the generation test, an obsolete result is admitted even though the earlier job already settled.
+\item[\code{PCEAULVSXR}] A read tied to write permission is blocked by revocation. An independent historical grant allows the host to recover evidence for the first emission.
+\end{description}
+
+The separate process trial uses a parent-held provider table and a file-backed child. A row marked unknown can mean that no effect occurred. The host does not receive the parent's ground truth. The table below separates the windows by the last completed boundary. Each row combines four changes and five provider profiles.
+\begin{center}
+\begin{tabular}{lrrr}
+\toprule
+Cut & Settled & Unknown & Pending\\
+\midrule
+No crash &20&0&0\\
+Prepared &10&0&10\\
+Claimed &0&20&0\\
+Provider ingress &16&4&0\\
+Positive reply &16&4&0\\
+Receipt processed &16&4&0\\
+Settled locally &20&0&0\\
+\bottomrule
+\end{tabular}
+\end{center}
+The two rows following a positive reply exercise distinct kill points but do not persist different evidence. A delayed commit is injected only for the ingress cut. No security property of the operating system follows from the child's inability to query the parent through this interface.
+
+
+\section{Measurement and replication}
+The repository \repo{} contains the frozen protocol, executable drivers, model files, original tables and reproduction instructions. The first evidence snapshot is \code{e26cb17}. The product baseline is \url{https://github.com/seidotdev/sei} at revision \nolinkurl{7314dae4fc372d83b89ed602bf4c0d2d34f362a7}. Both repositories must expose the referenced revisions before a reader can independently reproduce the product experiments. Availability at these URLs is pending release review.
+
+The evaluation used arm64 macOS, Python 3.12.15, Rust 1.100.1, Node 26.15.1 and Java 25. We used Lean 4.19.0 and TLC revision \code{8650790}. The application probes used Cordis 4.0.0-rc.16, Chord 1.11.0, LangGraph 1.0.5, the Temporal Python SDK 1.20.0, Golem 1.6.6 and Apache Maka revision \code{7cb0109}. Each driver uses synthetic inputs. No production builds are dispatched.
+
+\paragraph{Audit sequence.}
+Start with \code{REPRODUCE.md}. Run \code{python eval/report.py} against the deposited rows before rerunning the generators. Preserve the original checkout for comparison. The script checks grid size and solver agreement, recomputes the confusion matrices, and summarizes the schedules, process trials and polling observations. In \code{results/orders.csv}, each flag tuple has both an exhaustive row and a seeded row. The first witness in enumeration order is recorded for each nonzero diagnostic. In \code{results/scale.csv}, the timed operation ends at the dispatcher's store boundary. Eligibility counts refer to all rows, not just those selected by the poll. \code{results/polls.csv} uses nearest ranks over three trials. The 95th and 99th percentiles therefore equal the maximum in every cell.
+
+\paragraph{Licensing.}
+The manuscript and original research data use \href{https://creativecommons.org/licenses/by/4.0/}{Creative Commons Attribution 4.0 International}. Original research code uses the MIT license. Referenced software and external material retain their own terms.
+
+\section{Protocol coverage and missing observations}\label{gaps}
+An executed probe supports only the part of the scenario that it observes. In particular, a generated schedule with a Boolean control switch does not establish the same history in a product.
+
+\begin{center}
+\small
+\begin{tabular}{@{}p{.27\linewidth}p{.66\linewidth}@{}}
+\toprule
+Protocol target & Evidence and remaining boundary\\
+\midrule
+T1--T3 Dispatch and recovery & SQLite worker, provider ledger and abstract orders. No real provider retry window or production network fault.\\
+T4 Late return & Actual store function with injected epoch. The complete daemon path and a production repair remain unverified.\\
+T5 Caller scope & The theory distinguishes caller and business identities. No complete multi-device replay experiment.\\
+T6 Scale & Product storage transactions with seeded rows. Full daemon creation and wakeup, process-tree costs and the exploratory 100,000-object run remain open.\\
+T7 Delayed acceptance & One delayed confirmation in the ingress-cut profile. No unbounded experimental delay.\\
+T8--T10 Aliases and progress & Finite channel and pool assignments with verified labels. No automatic inference of real provider alias relations.\\
+T11 Lookup & Independent read in the model and process harness. No complete deployed grant lifecycle.\\
+T12 Incompatibility & The formal projection can suspend an activation. Full application migration remains open.\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The external runs do not establish matched native crash, revocation and migration results. The instrumentation does not measure actual decision requests across a user population. The host scheduler was explored at abstract transition boundaries. No complete runtime concurrency exploration or proof of correspondence from the implementation to the calculus is claimed. Missing outcomes must not be scored as successes.
+
+\begin{thebibliography}{99}
+\newcommand{\preprint}[1]{\href{https://arxiv.org/abs/#1}{arXiv:#1}}
+\bibitem{shi} Yifan Shi, Wei Zhang, and Tianyi Cui.
+A Programming Paradigm for Spatiotemporal Composability.
+\preprint{2608.25512}, 2026.
+\bibitem{limbo} Jiapeng Li.
+Where Does Exactly-Once Live? Model, Harness, and Tool-Contract Effects on Duplicate Side Effects in LLM Agents.
+\preprint{2609.29095}, 2026.
+\bibitem{rutis} rutis contributors.
+\href{https://crates.io/crates/rutis/0.25.2}{rutis 0.25.2}. Rust crate.
+\bibitem{hgc} Amjad Yousef Majid.
+HGC: Preserving Organizational Control When Switching AI Agent Providers.
+\preprint{2611.40109}, 2026.
+\bibitem{chord} Pi contributors.
+\href{https://github.com/earendil-works/pi/tree/975c2f272714b7676eb634510e4646b7b18d2aa5/packages/chord}{Chord source and documentation}, revision \code{975c2f272}.
+\bibitem{effect} Effect contributors.
+\href{https://effect.website/docs/resource-management/scope/}{Scope}. Effect documentation.
+\bibitem{maka} Apache Maka contributors.
+\href{https://github.com/apache/maka/tree/7cb0109c31f239467d8ae95df59bfb1caa13b0e9/platform/plugin-core}{Plugin core}, revision \code{7cb0109}.
+\bibitem{dsu} Daniel Sokolowski, Pascal Weisenburger, and Guido Salvaneschi.
+Change Is the Only Constant: Dynamic Updates for Workflows.
+\emph{ICSE}, 2022. \href{https://doi.org/10.1145/3510003.3510065}{doi:10.1145/3510003.3510065}.
+\bibitem{rifl} Collin Lee, Seo Jin Park, Ankita Kejriwal, Satoshi Matsushita, and John Ousterhout.
+Implementing Linearizability at Large Scale and Low Latency.
+\emph{SOSP}, 2015.
+\bibitem{beldi} Haoran Zhang, Adney Cardoza, Peter Baile Chen, Sebastian Angel, and Vincent Liu.
+\href{https://www.usenix.org/conference/osdi20/presentation/zhang-haoran}{Fault-tolerant and transactional stateful serverless workflows}.
+\emph{OSDI}, 2020.
+\bibitem{libos} Yingqi Zhang.
+Agent libOS: A Runtime Substrate for Capability-Controlled Self-Evolving LLM Agents.
+\preprint{2606.03895}, 2026.
+\bibitem{retry} Deekshith Marla and Kushagra Bhatnagar.
+Permission to Retry: A Study of Authorization and Recovery in AI Agent Workflows.
+\preprint{2610.31916}, 2026.
+\bibitem{caplease} Jinghan Xu, Longze Fan, Zeyuan Wang, Xinjin Li, and Hankai Liu.
+Beyond Single-Use Tokens: Durable Authorization State for Replay-Resistant LLM Agent Actions.
+\preprint{2608.01710}, 2026.
+\bibitem{matoi} Zexun Wang.
+Matoi: Selective Revalidation of Consequence Evidence for Agent Authorization.
+\preprint{2610.21394}, 2026.
+\bibitem{resume} Sajjad Khan.
+Resume Means Resume: A Machine-Checked Conformance Contract for Checkpoint, Interrupt, and Resume Semantics in Workflow Persistence Layers.
+\preprint{2608.03836}, 2026.
+\bibitem{iconf} Peter Bailis, Alan Fekete, Michael J. Franklin, Ali Ghodsi, Joseph M. Hellerstein, and Ion Stoica.
+Coordination Avoidance in Database Systems. Extended version.
+\preprint{1402.2237}, 2014.
+\end{thebibliography}
+\end{document}
